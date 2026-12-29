@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>방금 떠올린 프로포즈</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Gowun Batang (로맨틱 명조) & Noto Sans KR (깔끔한 고딕) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&amp;family=Noto+Sans+KR:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+    <!-- Tone.js (간단한 효과음) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Gowun Batang"', 'serif'],
+                        sans: ['"Noto Sans KR"', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: '#FFF9F5',
+                        blush: '#FCECEB',
+                        rose: {
+                            light: '#F7A8B8',
+                            DEFAULT: '#D95B7A',
+                            dark: '#A63A56',
+                        },
+                        burgundy: '#5C1E2E',
+                        gold: {
+                            light: '#F3DFB0',
+                            DEFAULT: '#C89B3C',
+                            dark: '#9C7524',
+                        }
+                    },
+                    boxShadow: {
+                        'card': '0 10px 25px -5px rgba(92, 30, 46, 0.08), 0 8px 10px -6px rgba(92, 30, 46, 0.04)',
+                        'card-hover': '0 20px 30px -10px rgba(217, 91, 122, 0.22)',
+                        'glow': '0 0 20px rgba(200, 155, 60, 0.35)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FFF9F5;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(252, 236, 235, 0.85) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(243, 223, 176, 0.45) 0px, transparent 50%);
+            color: #4A252E;
+            font-family: 'Noto Sans KR', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @keyframes fadeSlideUp {
+            0% { opacity: 0; transform: translateY(18px) scale(0.97); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-reveal {
+            animation: fadeSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3.2s ease-in-out infinite;
+        }
+
+        .proposal-frame {
+            background: linear-gradient(145deg, #FFFFFF 0%, #FFF7F2 100%);
+            border: 2px solid #EBD4B7;
+            position: relative;
+        }
+        .proposal-frame::before {
+            content: '';
+            position: absolute;
+            inset: 6px;
+            border: 1px dashed rgba(200, 155, 60, 0.45);
+            border-radius: 1rem;
+            pointer-events: none;
+        }
+
+        /* 공개/결과/명예의 전당 문장: 단어 단위로 줄바꿈하고, 띄어쓰기 없이 긴 글은 중간에서라도 꺾는다.
+           높이 제한이 없어서 칸이 글 길이만큼 늘어난다 (글씨 줄이기는 fitText) */
+        .proposal-text-safe {
+            max-width: 100%;
+            min-width: 0;
+            white-space: pre-wrap;
+            word-break: keep-all;
+            overflow-wrap: anywhere;
+        }
+
+        .num-input { -moz-appearance: textfield; appearance: textfield; }
+        .num-input::-webkit-inner-spin-button, .num-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 60;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #FFF2EC; }
+        ::-webkit-scrollbar-thumb { background: #E2B4BE; border-radius: 9999px; }
+        
+        .word-chip:active { transform: scale(0.95); }
+        
+        /* range 슬라이더 커스텀 */
+        input[type="range"] {
+            accent-color: #D95B7A;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+    <!-- 축하 파티클 캔버스 -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- 상단 헤더 -->
+    <header class="w-full max-w-4xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between z-20">
+        <div class="flex items-center gap-2 cursor-pointer" onclick="app.copyRoomCode()">
+            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-rose to-burgundy flex items-center justify-center text-white shadow-md">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
+                </svg>
+            </div>
+            <div>
+                <h1 class="font-serif font-bold text-lg sm:text-xl text-burgundy leading-tight">방금 떠올린 프로포즈</h1>
+                <p class="text-[11px] text-rose-dark/80 hidden sm:block">우리만의 단어로 완성하는 한 방의 고백</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button id="shareEditBtn" onclick="app.openShareEditModal()" class="px-3 py-1.5 rounded-full bg-white border border-rose-light/70 text-burgundy text-xs sm:text-sm font-bold shadow-sm hover:bg-blush/60 transition flex items-center gap-1" title="링크 공유 및 게임 파일 수정">
+                <span>🔗</span><span class="hidden sm:inline">공유·수정</span>
+            </button>
+            <button id="hallOfFameBtn" onclick="app.openHallOfFame()" class="hidden px-3 py-1.5 rounded-full bg-white border border-gold-light text-gold-dark text-xs sm:text-sm font-medium shadow-sm hover:bg-gold-light/20 transition flex items-center gap-1">
+                <span>🏆</span><span class="hidden sm:inline">명예의 전당</span>
+            </button>
+            <button id="headerRoomBadge" onclick="app.copyRoomCode()" class="hidden px-3 py-1.5 rounded-full bg-burgundy text-cream text-xs sm:text-sm font-bold tracking-wider shadow-sm hover:bg-rose-dark transition flex items-center gap-1.5">
+                <span class="opacity-75 font-normal">방</span>
+                <span id="headerRoomCodeText">-----</span>
+                <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                </svg>
+            </button>
+            <button id="soundToggleBtn" onclick="app.toggleSound()" class="w-9 h-9 rounded-full bg-white border border-blush text-burgundy flex items-center justify-center shadow-sm hover:bg-blush/50 transition" title="효과음 켜기/끄기">
+                <span id="soundIcon">🔊</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-4 py-4 flex flex-col justify-center">
+        <!-- 로딩 -->
+        <div id="loadingView" class="flex flex-col items-center justify-center py-20 animate-reveal hidden">
+            <div class="w-12 h-12 border-4 border-blush border-t-rose rounded-full animate-spin mb-4"></div>
+            <p class="font-serif text-burgundy text-lg">로맨틱한 식장을 준비하는 중...</p>
+        </div>
+
+        <!-- 1. 로비 화면 -->
+        <section id="lobbyView" class="w-full max-w-md mx-auto animate-reveal">
+            <div class="text-center mb-7">
+                <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-white shadow-card border border-gold-light/60 mb-4 animate-float">
+                    <span class="text-4xl">💍</span>
+                </div>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold text-burgundy mb-2 leading-snug">
+                    방금 떠올린<br>프로포즈의 말을 너에게 바칠게
+                </h2>
+                <p class="text-sm text-burgundy/70 leading-relaxed">
+                    친구들과 직접 넣은 단어를 섞어<br>세상에서 가장 웃기거나 설레는 고백을 완성하세요!
+                </p>
+            </div>
+
+            <div class="bg-white/90 backdrop-blur rounded-3xl p-6 shadow-card border border-blush space-y-5">
+                <div>
+                    <label for="nicknameInput" class="block text-xs font-bold text-burgundy/80 mb-1.5 ml-1">내 닉네임</label>
+                    <input id="nicknameInput" type="text" maxlength="10" placeholder="예: 로맨티스트 김밥" class="w-full px-4 py-3 rounded-2xl bg-cream border border-rose-light/50 focus:border-rose focus:ring-2 focus:ring-rose/20 outline-none text-burgundy font-medium transition">
+                </div>
+
+                <button onclick="app.createRoom()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose to-burgundy text-white font-bold text-base shadow-md hover:shadow-card-hover active:scale-[0.98] transition flex items-center justify-center gap-2">
+                    <span>✨</span> 새로운 방 만들기
+                </button>
+
+                <div class="relative flex items-center py-1">
+                    <div class="flex-grow border-t border-blush"></div>
+                    <span class="flex-shrink mx-3 text-xs text-burgundy/40 font-medium">또는 방 코드로 입장</span>
+                    <div class="flex-grow border-t border-blush"></div>
+                </div>
+
+                <div class="flex gap-2">
+                    <input id="joinCodeInput" type="text" maxlength="6" placeholder="방 코드 (예: AB12C)" class="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-cream border border-rose-light/50 focus:border-gold focus:ring-2 focus:ring-gold/20 outline-none text-burgundy font-bold tracking-widest uppercase transition">
+                    <button onclick="app.joinRoom()" class="px-5 py-3 rounded-2xl bg-gold text-white font-bold shadow-sm hover:bg-gold-dark active:scale-[0.98] transition whitespace-nowrap">
+                        입장
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 대기실 화면 -->
+        <section id="waitingView" class="hidden w-full max-w-3xl mx-auto animate-reveal space-y-5">
+            <div class="bg-white/90 rounded-3xl p-5 sm:p-6 shadow-card border border-blush flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="text-center sm:text-left">
+                    <span class="text-xs font-bold text-rose-dark uppercase tracking-wider">초대 방 코드</span>
+                    <div class="flex items-center justify-center sm:justify-start gap-2 mt-1">
+                        <span id="lobbyRoomCode" class="font-mono text-3xl sm:text-4xl font-bold text-burgundy tracking-widest">-----</span>
+                        <button onclick="app.copyRoomCode()" class="px-3 py-1.5 rounded-xl bg-blush text-rose-dark text-xs font-bold hover:bg-rose-light/40 transition">복사</button>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="addBotBtn" onclick="app.addBot()" class="hidden px-4 py-2.5 rounded-2xl bg-gold-light/40 text-gold-dark text-xs sm:text-sm font-bold hover:bg-gold-light/70 transition">
+                        🤖 가상 친구 추가
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- 참가자 목록 -->
+                <div class="bg-white/90 rounded-3xl p-5 shadow-card border border-blush space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-serif text-lg font-bold text-burgundy">참가자</h3>
+                        <span id="playerCountBadge" class="px-2.5 py-0.5 rounded-full bg-rose/10 text-rose-dark text-xs font-bold">0명</span>
+                    </div>
+                    <div id="waitingPlayerList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- 공용 사전 단어장 -->
+                <div class="bg-white/90 rounded-3xl p-5 shadow-card border border-blush space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-serif text-lg font-bold text-burgundy">공용 사전 단어장</h3>
+                        <span id="sharedWordCountBadge" class="px-2.5 py-0.5 rounded-full bg-gold-light/40 text-gold-dark text-xs font-bold">0개</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <input id="sharedWordInput" type="text" maxlength="16" placeholder="함께 쓸 단어 추가..." class="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-cream border border-rose-light/50 focus:border-rose outline-none text-sm text-burgundy">
+                        <button onclick="app.addSharedWord()" class="px-4 py-2 rounded-xl bg-rose text-white text-sm font-bold hover:bg-rose-dark transition whitespace-nowrap">추가</button>
+                    </div>
+                    <div id="sharedWordsList" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <!-- [요구사항 2] 방장 전용 자유 게임 설정 -->
+            <div id="hostSettingsPanel" class="hidden bg-white/90 rounded-3xl p-5 sm:p-6 shadow-card border border-blush space-y-5">
+                <h3 class="font-serif text-lg font-bold text-burgundy flex items-center gap-2">
+                    <span>⚙️</span> 게임 설정 (방장 전용 · 9종)
+                </h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- 1. 개인 작성 단어 수 (1~15) -->
+                    <div class="bg-cream p-3.5 rounded-2xl border border-blush space-y-2">
+                        <div class="flex items-center justify-between gap-2 text-xs font-bold text-burgundy">
+                            <label for="settingWordsPerPlayerNum">1. 개인 작성 단어 수</label>
+                            <span class="flex items-center gap-1 text-rose-dark text-sm whitespace-nowrap">
+                                <input id="settingWordsPerPlayerNum" type="number" inputmode="numeric" min="1" max="15" value="5" onfocus="this.select()" onkeydown="if (event.key === 'Enter') this.blur()" onchange="app.commitTypedSetting('wordsPerPlayer', this)" class="num-input w-16 px-2 py-1 rounded-lg bg-white border border-rose-light/70 focus:border-rose focus:ring-2 focus:ring-rose/20 outline-none text-center text-base font-bold text-rose-dark">장
+                            </span>
+                        </div>
+                        <input id="settingWordsPerPlayer" type="range" min="1" max="15" value="5" aria-label="개인 작성 단어 수" oninput="app.updateSettingLocal('wordsPerPlayer', Number(this.value))" onchange="app.updateSetting('wordsPerPlayer', Number(this.value))" class="w-full">
+                        <div class="flex justify-between text-[10px] text-burgundy/40"><span>1장</span><span>15장</span></div>
+                    </div>
+
+                    <!-- 2. 손패 받는 수 (1~10) -->
+                    <div class="bg-cream p-3.5 rounded-2xl border border-blush space-y-2">
+                        <div class="flex items-center justify-between gap-2 text-xs font-bold text-burgundy">
+                            <label for="settingHandSizeNum">2. 손패 받는 수</label>
+                            <span class="flex items-center gap-1 text-rose-dark text-sm whitespace-nowrap">
+                                <input id="settingHandSizeNum" type="number" inputmode="numeric" min="1" max="10" value="5" onfocus="this.select()" onkeydown="if (event.key === 'Enter') this.blur()" onchange="app.commitTypedSetting('handSize', this)" class="num-input w-16 px-2 py-1 rounded-lg bg-white border border-rose-light/70 focus:border-rose focus:ring-2 focus:ring-rose/20 outline-none text-center text-base font-bold text-rose-dark">장
+                            </span>
+                        </div>
+                        <input id="settingHandSize" type="range" min="1" max="10" value="5" aria-label="손패 받는 수" oninput="app.updateSettingLocal('handSize', Number(this.value))" onchange="app.updateSetting('handSize', Number(this.value))" class="w-full">
+                        <div class="flex justify-between text-[10px] text-burgundy/40"><span>1장</span><span>10장</span></div>
+                    </div>
+
+                    <!-- 3. 필수 포함 단어 수 (0~10) -->
+                    <div class="bg-cream p-3.5 rounded-2xl border border-blush space-y-2">
+                        <div class="flex items-center justify-between gap-2 text-xs font-bold text-burgundy">
+                            <label for="settingMinRequiredNum">3. 필수 포함 단어 수</label>
+                            <span class="flex items-center gap-1 text-rose-dark text-sm whitespace-nowrap">
+                                <input id="settingMinRequiredNum" type="number" inputmode="numeric" min="0" max="10" value="2" onfocus="this.select()" onkeydown="if (event.key === 'Enter') this.blur()" onchange="app.commitTypedSetting('minRequiredWords', this)" class="num-input w-16 px-2 py-1 rounded-lg bg-white border border-rose-light/70 focus:border-rose focus:ring-2 focus:ring-rose/20 outline-none text-center text-base font-bold text-rose-dark">개
+                            </span>
+                        </div>
+                        <input id="settingMinRequired" type="range" min="0" max="10" value="2" aria-label="필수 포함 단어 수" oninput="app.updateSettingLocal('minRequiredWords', Number(this.value))" onchange="app.updateSetting('minRequiredWords', Number(this.value))" class="w-full">
+                        <div class="flex justify-between text-[10px] text-burgundy/40"><span>0개</span><span id="settingMinRequiredMaxLabel">5개</span></div>
+                    </div>
+
+                    <!-- 4. 최대 문장 글자 수 (30~300) -->
+                    <div class="bg-cream p-3.5 rounded-2xl border border-blush space-y-2">
+                        <div class="flex items-center justify-between gap-2 text-xs font-bold text-burgundy">
+                            <label for="settingMaxCharsNum">4. 최대 문장 글자 수</label>
+                            <span class="flex items-center gap-1 text-rose-dark text-sm whitespace-nowrap">
+                                <input id="settingMaxCharsNum" type="number" inputmode="numeric" min="30" max="300" value="200" onfocus="this.select()" onkeydown="if (event.key === 'Enter') this.blur()" onchange="app.commitTypedSetting('maxProposalChars', this)" class="num-input w-16 px-2 py-1 rounded-lg bg-white border border-rose-light/70 focus:border-rose focus:ring-2 focus:ring-rose/20 outline-none text-center text-base font-bold text-rose-dark">자
+                            </span>
+                        </div>
+                        <input id="settingMaxChars" type="range" min="30" max="300" step="10" value="200" aria-label="최대 문장 글자 수" oninput="app.updateSettingLocal('maxProposalChars', Number(this.value))" onchange="app.updateSetting('maxProposalChars', Number(this.value))" class="w-full">
+                        <div class="flex justify-between text-[10px] text-burgundy/40"><span>30자</span><span>300자</span></div>
+                    </div>
+
+                    <!-- 5. 총 라운드 수 (1~20) -->
+                    <div class="bg-cream p-3.5 rounded-2xl border border-blush space-y-2">
+                        <div class="flex items-center justify-between gap-2 text-xs font-bold text-burgundy">
+                            <label for="settingTotalRoundsNum">5. 총 라운드 수</label>
+                            <span class="flex items-center gap-1 text-rose-dark text-sm whitespace-nowrap">
+                                <input id="settingTotalRoundsNum" type="number" inputmode="numeric" min="1" max="20" value="5" onfocus="this.select()" onkeydown="if (event.key === 'Enter') this.blur()" onchange="app.commitTypedSetting('totalRounds', this)" class="num-input w-16 px-2 py-1 rounded-lg bg-white border border-rose-light/70 focus:border-rose focus:ring-2 focus:ring-rose/20 outline-none text-center text-base font-bold text-rose-dark">R
+                            </span>
+                        </div>
+                        <input id="settingTotalRounds" type="range" min="1" max="20" value="5" aria-label="총 라운드 수" oninput="app.updateSettingLocal('totalRounds', Number(this.value))" onchange="app.updateSetting('totalRounds', Number(this.value))" class="w-full">
+                        <div class="flex justify-between text-[10px] text-burgundy/40"><span>1R</span><span>20R</span></div>
+                    </div>
+
+                    <!-- 6. 목표 반지 수 (우승 기준) (1~10) -->
+                    <div class="bg-cream p-3.5 rounded-2xl border border-blush space-y-2">
+                        <div class="flex items-center justify-between gap-2 text-xs font-bold text-burgundy">
+                            <label for="settingTargetScoreNum">6. 목표 반지 수 (우승 기준)</label>
+                            <span class="flex items-center gap-1 text-rose-dark text-sm whitespace-nowrap">
+                                <input id="settingTargetScoreNum" type="number" inputmode="numeric" min="1" max="10" value="3" onfocus="this.select()" onkeydown="if (event.key === 'Enter') this.blur()" onchange="app.commitTypedSetting('targetScore', this)" class="num-input w-16 px-2 py-1 rounded-lg bg-white border border-rose-light/70 focus:border-rose focus:ring-2 focus:ring-rose/20 outline-none text-center text-base font-bold text-rose-dark">개
+                            </span>
+                        </div>
+                        <input id="settingTargetScore" type="range" min="1" max="10" value="3" aria-label="목표 반지 수 (우승 기준)" oninput="app.updateSettingLocal('targetScore', Number(this.value))" onchange="app.updateSetting('targetScore', Number(this.value))" class="w-full">
+                        <div class="flex justify-between text-[10px] text-burgundy/40"><span>1개</span><span>10개</span></div>
+                    </div>
+
+                    <!-- 7, 8, 9. 토글 설정 (공용 사전 단어장 / 이모티콘 팔레트 / 익명 공개 모드) -->
+                    <div class="bg-cream p-3.5 rounded-2xl border border-blush space-y-2">
+                        <button id="toggleSharedDictBtn" type="button" onclick="app.toggleBoolSetting('allowSharedDictionary')" class="w-full py-1.5 px-3 rounded-xl border text-xs font-bold transition flex items-center justify-between">
+                            <span>7. 공용 사전 단어장 허용</span>
+                            <span id="sharedDictStatus">ON</span>
+                        </button>
+                        <button id="toggleEmojiPaletteBtn" type="button" onclick="app.toggleBoolSetting('allowEmojiPalette')" class="w-full py-1.5 px-3 rounded-xl border text-xs font-bold transition flex items-center justify-between">
+                            <span>8. 이모티콘 팔레트 허용</span>
+                            <span id="emojiPaletteStatus">ON</span>
+                        </button>
+                        <button id="toggleAnonymousRevealBtn" type="button" onclick="app.toggleBoolSetting('anonymousReveal')" class="w-full py-1.5 px-3 rounded-xl border text-xs font-bold transition flex items-center justify-between">
+                            <span>9. 익명 공개 모드</span>
+                            <span id="anonymousRevealStatus">ON</span>
+                        </button>
+                    </div>
+                </div>
+
+                <button onclick="app.startWritingPhase()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-rose to-burgundy text-white font-bold text-lg shadow-md hover:shadow-card-hover active:scale-[0.98] transition">
+                    💌 라운드 단어 작성 시작하기
+                </button>
+            </div>
+
+            <!-- 게스트 안내 -->
+            <div id="guestWaitingNote" class="hidden text-center py-4 space-y-1">
+                <p id="guestSettingSummary" class="text-xs text-burgundy/60"></p>
+                <p class="text-sm text-burgundy/75 animate-pulse font-medium">방장이 게임을 시작하기를 기다리는 중입니다...</p>
+            </div>
+        </section>
+
+        <!-- 3. [요구사항 4] 라운드 단어 작성 페이즈 -->
+        <section id="writingView" class="hidden w-full max-w-2xl mx-auto animate-reveal space-y-5">
+            <div class="text-center">
+                <span class="inline-block px-3 py-1 rounded-full bg-rose/10 text-rose-dark text-xs font-bold mb-2">1단계 · 라운드 개인 단어 제출</span>
+                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-burgundy">나만의 단어 카드 <span id="writingCountTitle">5</span>장 제출하기</h2>
+                <p class="text-sm text-burgundy/70 mt-1">방 공용 단어장과 함께 섞여 모두에게 배분됩니다!</p>
+            </div>
+
+            <div id="writingFormCard" class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-blush space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-blush">
+                    <div class="flex flex-wrap gap-1.5 text-xs">
+                        <button onclick="app.fillRandomWords('mixed')" class="px-3 py-1.5 rounded-full bg-gold-light/40 text-gold-dark font-bold hover:bg-gold-light/70 transition">🎲 전체 랜덤</button>
+                        <button onclick="app.fillRandomWords('romantic')" class="px-3 py-1.5 rounded-full bg-blush text-rose-dark font-medium hover:bg-rose-light/30 transition">💖 로맨틱</button>
+                        <button onclick="app.fillRandomWords('funny')" class="px-3 py-1.5 rounded-full bg-amber-50 text-amber-700 font-medium hover:bg-amber-100 transition">🤣 웃긴</button>
+                        <button onclick="app.fillRandomWords('real')" class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 font-medium hover:bg-slate-200 transition">🏠 현실적</button>
+                    </div>
+                </div>
+
+                <div id="wordInputsContainer" class="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1"></div>
+
+                <button id="submitWordsBtn" onclick="app.submitWords()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose to-burgundy text-white font-bold text-base shadow-md hover:shadow-card-hover active:scale-[0.98] transition">
+                    제출 완료하기
+                </button>
+            </div>
+
+            <div id="writingSubmittedCard" class="hidden bg-white rounded-3xl p-8 shadow-card border border-gold-light text-center space-y-3">
+                <div class="text-4xl animate-bounce">💌</div>
+                <h3 class="font-serif text-xl font-bold text-burgundy">단어 카드를 제출했습니다!</h3>
+                <p class="text-sm text-burgundy/70">다른 친구들이 카드를 작성하는 동안 잠시만 기다려주세요.</p>
+            </div>
+
+            <div class="bg-white/80 rounded-2xl p-4 border border-blush">
+                <div class="flex items-center justify-between text-xs font-bold text-burgundy/70 mb-2">
+                    <span>작성 현황</span>
+                    <span id="writingProgressText">0 / 0 완료</span>
+                </div>
+                <div id="writingStatusBadges" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div id="hostForceComposeWrap" class="hidden text-center">
+                <button onclick="app.forceStartComposePhase()" class="px-4 py-2 rounded-xl bg-burgundy/10 text-burgundy text-xs font-bold hover:bg-burgundy/20 transition">
+                    (방장) 대기 생략하고 바로 라운드 시작
+                </button>
+            </div>
+        </section>
+
+        <!-- 4. [요구사항 5] 자유 텍스트 + 필수 단어 조합기 -->
+        <section id="composeView" class="hidden w-full max-w-3xl mx-auto animate-reveal space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-white/90 rounded-2xl px-4 py-3 shadow-sm border border-blush">
+                <div class="flex items-center gap-2">
+                    <span id="roundNumberBadge" class="px-2.5 py-1 rounded-full bg-burgundy text-cream text-xs font-bold">R1</span>
+                    <span class="text-sm font-bold text-burgundy">
+                        타겟: <span id="composeTargetName" class="text-rose-dark underline decoration-gold decoration-2 underline-offset-2">-</span>님에게 프로포즈
+                    </span>
+                </div>
+                <div id="miniScoreboard" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- 내가 타겟일 때 -->
+            <div id="targetWaitingBox" class="hidden bg-white rounded-3xl p-8 sm:p-10 shadow-card border-2 border-gold-light text-center space-y-4">
+                <div class="w-20 h-20 mx-auto rounded-full bg-blush flex items-center justify-center text-4xl animate-float">👑</div>
+                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-burgundy">이번 라운드의 주인공은 당신입니다!</h2>
+                <p class="text-sm text-burgundy/75 leading-relaxed max-w-md mx-auto">
+                    친구들이 당신을 위해 배분받은 단어와 마음을 담아<br>세상에서 단 하나뿐인 프로포즈를 작성하고 있어요!
+                </p>
+                <div class="pt-3">
+                    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-cream border border-blush text-sm font-bold text-rose-dark">
+                        <span>제출 현황:</span>
+                        <span id="targetComposeProgress">0 / 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 내가 작성자일 때 -->
+            <div id="composerBox" class="hidden space-y-4">
+                <!-- 자유 텍스트 입력창 + 이모티콘 팔레트 -->
+                <div class="proposal-frame rounded-3xl p-5 sm:p-6 shadow-card space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-gold-dark tracking-wide">✍️ 자유롭게 프로포즈를 작성하세요</span>
+                        <span id="requiredCheckBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose/10 text-rose-dark">필수 포함: 0 / 2</span>
+                    </div>
+
+                    <textarea id="proposalTextarea" rows="3" maxlength="200" placeholder="아래 단어 카드를 클릭해 넣고, 원하는 문장을 자유롭게 타이핑해 완성하세요!" oninput="app.onProposalTextChange()" class="w-full p-4 rounded-2xl bg-white/90 border-2 border-rose-light/50 focus:border-rose focus:ring-2 focus:ring-rose/20 outline-none font-serif text-base sm:text-lg text-burgundy leading-relaxed resize-none transition"></textarea>
+
+                    <!-- 이모티콘 팔레트 -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div class="flex flex-wrap items-center gap-1.5" id="emojiPalette">
+                            <span class="text-[11px] font-bold text-burgundy/50 mr-1">이모티콘:</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span id="proposalCharCount" class="text-[11px] font-bold text-burgundy/50">0 / 200자</span>
+                            <button type="button" onclick="app.clearProposalText()" class="text-xs text-burgundy/50 hover:text-rose-dark font-medium transition">비우기</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 배분받은 손패 (클릭 시 입력창에 삽입 & 포함 여부 실시간 강조) -->
+                <div class="bg-white/95 rounded-3xl p-4 sm:p-5 shadow-card border border-blush">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-burgundy/75">내 손패 단어 (클릭/탭하면 문장에 삽입)</span>
+                        <span class="text-[11px] text-emerald-700 font-bold">✓ 초록색 = 문장에 포함됨</span>
+                    </div>
+                    <div id="handCardsContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+                </div>
+
+                <button id="submitProposalBtn" onclick="app.submitProposal()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-rose to-burgundy text-white font-bold text-base sm:text-lg shadow-md hover:shadow-card-hover active:scale-[0.98] transition">
+                    💍 이 프로포즈 바치기
+                </button>
+            </div>
+
+            <!-- 제출 완료 후 대기 박스 -->
+            <div id="composerDoneBox" class="hidden bg-white rounded-3xl p-7 shadow-card border border-gold-light text-center space-y-3">
+                <div class="text-4xl">✨</div>
+                <h3 class="font-serif text-xl font-bold text-burgundy">프로포즈를 제출했습니다!</h3>
+                <p id="mySubmittedPreview" class="font-serif text-lg text-rose-dark bg-cream px-4 py-3 rounded-2xl border border-blush inline-block max-w-full break-keep"></p>
+                <p class="text-xs text-burgundy/60">다른 친구들의 제출이 끝나면 다같이 한 장씩 감상합니다.</p>
+                <div id="composerProgressText" class="text-xs font-bold text-gold-dark pt-1"></div>
+            </div>
+        </section>
+
+        <!-- 5. [요구사항 6] 다같이 하나하나 넘기기 -> 전체 보기 -> 최종 선정 -->
+        <section id="revealView" class="hidden w-full max-w-2xl mx-auto animate-reveal space-y-5">
+            <div class="text-center">
+                <span id="revealPhaseBadge" class="inline-block px-3 py-1 rounded-full bg-gold-light/40 text-gold-dark text-xs font-bold mb-2">3단계 · 프로포즈 감상</span>
+                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-burgundy">
+                    <span id="revealTargetName" class="text-rose-dark">-</span>님에게 도착한 고백들
+                </h2>
+                <p id="revealSubHint" class="text-sm text-burgundy/70 mt-1">한 장씩 함께 넘기며 감상하세요!</p>
+            </div>
+
+            <!-- 순차 공개 모드 (1장씩 크게) -->
+            <div id="revealSingleStage" class="hidden space-y-4">
+                <div class="proposal-frame rounded-3xl p-6 sm:p-9 shadow-card animate-reveal text-center space-y-4 overflow-hidden">
+                    <span id="singleRevealIndexBadge" class="inline-block px-3.5 py-1 rounded-full bg-blush text-rose-dark text-xs font-bold">프로포즈 1 / 3</span>
+                    <p id="singleRevealText" class="proposal-text-safe font-serif font-bold text-burgundy leading-relaxed py-2"></p>
+                </div>
+                <div class="flex flex-col items-center gap-2 pt-2">
+                    <button id="nextRevealBtn" onclick="app.revealNextStep()" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-gold to-gold-dark text-white font-bold text-base shadow-glow hover:scale-[1.02] active:scale-[0.98] transition">
+                        ✨ 다음 프로포즈 보기
+                    </button>
+                    <p class="text-[11px] text-burgundy/50">누구나 버튼을 눌러 다같이 다음 카드로 넘길 수 있습니다!</p>
+                </div>
+            </div>
+
+            <!-- 전체 보기 & 최종 선정 모드 -->
+            <div id="revealAllStage" class="hidden space-y-4">
+                <div id="allProposalsGrid" class="space-y-3.5"></div>
+                <p id="revealAllHint" class="text-center text-sm font-bold text-rose-dark pt-2"></p>
+            </div>
+        </section>
+
+        <!-- 6. [요구사항 7] 라운드 결과 & 반지 수여 -->
+        <section id="resultView" class="hidden w-full max-w-2xl mx-auto animate-reveal space-y-5">
+            <div class="proposal-frame rounded-3xl p-6 sm:p-8 shadow-card text-center space-y-4 overflow-hidden">
+                <div class="text-5xl animate-bounce">💍</div>
+                <span class="inline-block px-3 py-1 rounded-full bg-rose/10 text-rose-dark text-xs font-bold">
+                    <span id="resultTargetName">-</span>님의 선택!
+                </span>
+                
+                <div class="py-4 px-5 bg-white/80 rounded-2xl border border-gold-light/60 shadow-inner overflow-hidden">
+                    <p id="resultWinningText" class="proposal-text-safe font-serif font-bold text-burgundy leading-relaxed"></p>
+                </div>
+
+                <div class="pt-1 space-y-1">
+                    <p class="text-sm text-burgundy/70">반지를 받은 오늘의 로맨티스트는...</p>
+                    <p class="font-serif text-2xl font-bold text-rose-dark">
+                        <span id="resultWinnerName">-</span>님! (+1 💍)
+                    </p>
+                    <p class="text-xs font-bold text-gold-dark pt-1">
+                        👑 다음 라운드에는 <span id="resultNextTargetName">-</span>님이 프로포즈를 받습니다!
+                    </p>
+                </div>
+            </div>
+
+            <div id="resultOthers" class="hidden bg-white/90 rounded-3xl p-5 shadow-card border border-blush">
+                <h3 class="font-serif text-lg font-bold text-burgundy mb-3 flex items-center gap-2">
+                    <span>💌</span> 아쉽게 탈락한 프로포즈
+                </h3>
+                <div id="resultOthersList" class="space-y-2.5"></div>
+            </div>
+
+            <div class="bg-white/90 rounded-3xl p-5 shadow-card border border-blush">
+                <h3 class="font-serif text-lg font-bold text-burgundy mb-3 flex items-center gap-2">
+                    <span>👑</span> 현재 점수판 <span id="resultGoalLabel" class="text-xs font-sans text-burgundy/50 font-normal"></span>
+                </h3>
+                <div id="resultScoreboard" class="space-y-2"></div>
+            </div>
+
+            <div class="text-center pt-1">
+                <button id="nextRoundBtn" onclick="app.startNextRound()" class="hidden w-full sm:w-auto px-10 py-4 rounded-2xl bg-gradient-to-r from-rose to-burgundy text-white font-bold text-lg shadow-md hover:shadow-card-hover active:scale-[0.98] transition">
+                    다음 라운드 시작하기 💌
+                </button>
+                <p id="resultWaitHint" class="text-xs text-burgundy/60 mt-2"></p>
+            </div>
+        </section>
+
+        <!-- 7. 최종 우승자 화면 -->
+        <section id="gameOverView" class="hidden w-full max-w-2xl mx-auto animate-reveal space-y-5">
+            <div class="proposal-frame rounded-3xl p-7 sm:p-9 shadow-card text-center space-y-4">
+                <div class="text-6xl animate-float">👑</div>
+                <span class="inline-block px-4 py-1 rounded-full bg-gold-light/50 text-gold-dark text-xs font-bold tracking-wider uppercase">최종 우승</span>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold text-burgundy">
+                    최고의 프로포즈 장인<br>
+                    <span id="finalWinnerName" class="text-rose-dark">-</span>
+                </h2>
+                <p class="text-sm text-burgundy/75">모든 친구들의 마음을 훔친 당신, 오늘의 진정한 로맨티스트!</p>
+            </div>
+
+            <div id="finalOthers" class="hidden bg-white/90 rounded-3xl p-5 shadow-card border border-blush">
+                <h3 class="font-serif text-lg font-bold text-burgundy mb-3 flex items-center gap-2">
+                    <span>💌</span> 마지막 라운드에서 탈락한 프로포즈
+                </h3>
+                <div id="finalOthersList" class="space-y-2.5"></div>
+            </div>
+
+            <div class="bg-white/90 rounded-3xl p-5 sm:p-6 shadow-card border border-blush">
+                <h3 class="font-serif text-lg font-bold text-burgundy mb-3 flex items-center gap-2">
+                    <span>🏆</span> 이번 게임 명예의 전당
+                </h3>
+                <div id="finalHallOfFame" class="space-y-2.5 max-h-60 overflow-y-auto pr-1"></div>
+            </div>
+
+            <div id="gameOverHostControls" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button onclick="app.restartSameWords()" class="py-3.5 rounded-2xl bg-gold text-white font-bold shadow-sm hover:bg-gold-dark transition">
+                    🔄 같은 단어로 한 판 더
+                </button>
+                <button onclick="app.restartNewWords()" class="py-3.5 rounded-2xl bg-gradient-to-r from-rose to-burgundy text-white font-bold shadow-md hover:shadow-card-hover transition">
+                    ✍️ 단어 새로 쓰고 다시 하기
+                </button>
+            </div>
+            <p id="gameOverGuestHint" class="hidden text-center text-xs text-burgundy/60">방장이 다음 게임 방식을 선택하는 중입니다...</p>
+        </section>
+    </main>
+
+    <!-- 명예의 전당 모달 -->
+    <div id="hofModal" class="hidden fixed inset-0 bg-burgundy/40 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="app.closeHallOfFame()">
+        <div class="bg-cream rounded-3xl w-full max-w-lg max-h-[80vh] flex flex-col shadow-2xl border border-gold-light overflow-hidden" onclick="event.stopPropagation()">
+            <div class="px-6 py-4 bg-white border-b border-blush flex items-center justify-between">
+                <h3 class="font-serif text-xl font-bold text-burgundy flex items-center gap-2">🏆 명예의 전당</h3>
+                <button onclick="app.closeHallOfFame()" class="w-8 h-8 rounded-full hover:bg-blush flex items-center justify-center text-burgundy">✕</button>
+            </div>
+            <div id="hofModalList" class="p-5 space-y-3 overflow-y-auto flex-1"></div>
+        </div>
+    </div>
+
+    <!-- 공유 및 파일 수정 모달 -->
+    <div id="shareEditModal" class="hidden fixed inset-0 bg-burgundy/45 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4" onclick="app.closeShareEditModal()">
+        <div class="bg-cream rounded-3xl w-full max-w-3xl max-h-[88vh] flex flex-col shadow-2xl border border-gold-light overflow-hidden" onclick="event.stopPropagation()">
+            <div class="px-5 py-4 bg-white border-b border-blush flex items-center justify-between gap-2">
+                <h3 class="font-serif text-lg sm:text-xl font-bold text-burgundy flex items-center gap-2">🔗 링크 공유 &amp; 파일 수정</h3>
+                <button onclick="app.closeShareEditModal()" class="w-8 h-8 rounded-full hover:bg-blush flex items-center justify-center text-burgundy">✕</button>
+            </div>
+
+            <div class="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1">
+                <!-- 초대 링크 & HTML 파일 다운로드 -->
+                <div class="bg-white rounded-2xl p-4 border border-blush space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-burgundy">친구 초대 링크 (방 코드 포함)</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="app.copyInviteLink()" class="px-3 py-1.5 rounded-xl bg-rose text-white text-xs font-bold hover:bg-rose-dark transition">링크 복사</button>
+                            <button type="button" onclick="app.downloadHtmlFile()" class="px-3 py-1.5 rounded-xl bg-gold text-white text-xs font-bold hover:bg-gold-dark transition">HTML 다운로드</button>
+                        </div>
+                    </div>
+                    <input id="inviteLinkInput" type="text" readonly="" class="w-full px-3.5 py-2 rounded-xl bg-cream border border-blush text-xs text-burgundy font-mono">
+                </div>
+
+                <!-- 파일 직접 수정 에디터 -->
+                <div class="bg-white rounded-2xl p-4 border border-blush space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="text-sm font-bold text-burgundy">proposal_game.html 직접 고치기</h4>
+                            <p class="text-[11px] text-burgundy/60">수정 후 다운로드하거나, 이 탭에 즉시 반영해 테스트할 수 있어요. (실제 배포 파일은 호스팅/에디터에서 저장)</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="app.resetSourceEditor()" class="px-3 py-1.5 rounded-xl bg-cream border border-blush text-burgundy text-xs font-bold hover:bg-blush/60 transition">원본 불러오기</button>
+                            <button type="button" onclick="app.applySourceInPage()" class="px-3 py-1.5 rounded-xl bg-burgundy text-cream text-xs font-bold hover:bg-rose-dark transition">현재 화면에 적용</button>
+                        </div>
+                    </div>
+                    <textarea id="sourceEditorTextarea" rows="13" spellcheck="false" class="w-full p-3.5 rounded-2xl bg-slate-950 text-emerald-100 font-mono text-xs leading-relaxed outline-none border border-burgundy/20 resize-y"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 커스텀 토스트 메시지 -->
+    <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] flex flex-col items-center gap-2 pointer-events-none w-[90%] max-w-sm"></div>
+
+    <!-- Firebase SDK & 게임 로직 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getDatabase, ref, get, set, update, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+        // 공개돼도 되는 식별자(비밀값 아님). 데이터는 DB 보안 규칙으로 막는다.
+        const FIREBASE_CONFIG = {
+            apiKey: 'AIzaSyDap_HyjLALXE-cVcan-NFHIV0sRxUl_Kc',
+            authDomain: 'rumikyub.firebaseapp.com',
+            databaseURL: 'https://rumikyub-default-rtdb.asia-southeast1.firebasedatabase.app',
+            projectId: 'rumikyub',
+            storageBucket: 'rumikyub.firebasestorage.app',
+            messagingSenderId: '904739225234',
+            appId: '1:904739225234:web:a99a8e7315ba619a7f704b',
+        };
+
+        // 원래 코드가 쓰던 Firestore 함수 이름 그대로, 속은 Realtime Database
+        const wrapSnap = (s) => ({ exists: () => s.exists(), data: () => s.val() });
+        const getDoc = async (r) => wrapSnap(await get(r));
+        const setDoc = (r, data) => set(r, data);
+        // "players.아이디.score" → "players/아이디/score"
+        const updateDoc = (r, data) => update(r, Object.fromEntries(
+            Object.entries(data).map(([k, v]) => [k.replaceAll('.', '/'), v])));
+        const onSnapshot = (r, ok, fail) => onValue(r, (s) => ok(wrapSnap(s)), fail);
+
+        // 숫자 설정: 슬라이드와 숫자 칸이 같이 쓴다
+        const NUM_SETTINGS = {
+            wordsPerPlayer:   { id: 'settingWordsPerPlayer', min: 1, max: 15, def: 5 },
+            handSize:         { id: 'settingHandSize', min: 1, max: 10, def: 5 },
+            minRequiredWords: { id: 'settingMinRequired', min: 0, max: 10, def: 2 },
+            maxProposalChars: { id: 'settingMaxChars', min: 30, max: 300, def: 200 },
+            totalRounds:      { id: 'settingTotalRounds', min: 1, max: 20, def: 5 },
+            targetScore:      { id: 'settingTargetScore', min: 1, max: 10, def: 3 },
+        };
+
+        const DEFAULT_WORDS = {
+            romantic: [
+                "영원히", "너의 미소", "별빛 아래", "따뜻한 손", "운명",
+                "평생의 반쪽", "심장", "약속", "꽃길", "사랑",
+                "매일 아침", "기적", "눈빛", "꿈", "지켜줄게", "나의 전부"
+            ],
+            funny: [
+                "치킨 닭다리", "와이파이", "통장 잔고", "발냄새", "배달비 무료",
+                "코골이", "라면 물 조절", "리모컨 권력", "월요병", "양말 한 짝",
+                "다이어트", "알람 10개", "지갑", "설거지", "뱃살", "고양이 집사"
+            ],
+            real: [
+                "전세자금", "청약 통장", "분리수거", "에어컨 리모컨", "식기세척기",
+                "넷플릭스 공유", "주말 낮잠", "냉장고 채우기", "건강검진", "퇴근 시간",
+                "내 집 마련", "물티슈", "카드값", "보일러 온도"
+            ]
+        };
+        const ALL_DEFAULT_WORDS = [...DEFAULT_WORDS.romantic, ...DEFAULT_WORDS.funny, ...DEFAULT_WORDS.real];
+        const EMOJIS = ["❤️", "💕", "💖", "💗", "💍", "💐", "✨", "🥹", "😘", "🔥"];
+        const BOT_NAMES = ["로맨틱 봇", "개그 봇", "현실주의 봇", "감성 봇", "시인 봇"];
+
+        // 효과음 (Tone.js)
+        class SoundFX {
+            constructor() { this.enabled = true; this.synth = null; }
+            init() {
+                if (!this.synth && window.Tone) {
+                    try {
+                        this.synth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: "triangle" },
+                            envelope: { attack: 0.02, decay: 0.15, sustain: 0.1, release: 0.5 }
+                        }).toDestination();
+                        this.synth.volume.value = -10;
+                    } catch (e) {}
+                }
+            }
+            play(notes, dur = "16n") {
+                if (!this.enabled) return;
+                try {
+                    if (window.Tone && Tone.context.state !== 'running') Tone.start();
+                    this.init();
+                    if (this.synth) this.synth.triggerAttackRelease(notes, dur);
+                } catch (e) {}
+            }
+            click() { this.play("C5", "32n"); }
+            card() { this.play("E5", "16n"); }
+            reveal() { this.play(["C5", "E5", "G5"], "8n"); }
+            win() {
+                if (!this.enabled) return;
+                try {
+                    if (window.Tone && Tone.context.state !== 'running') Tone.start();
+                    this.init();
+                    if (!this.synth) return;
+                    const now = Tone.now();
+                    this.synth.triggerAttackRelease(["C5", "E5"], "8n", now);
+                    this.synth.triggerAttackRelease(["E5", "G5"], "8n", now + 0.12);
+                    this.synth.triggerAttackRelease(["G5", "C6"], "4n", now + 0.24);
+                } catch (e) {}
+            }
+        }
+
+        // 폭죽/하트 파티클
+        function launchConfetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#D95B7A', '#C89B3C', '#F7A8B8', '#5C1E2E', '#F3DFB0'];
+            const particles = Array.from({ length: 70 }, () => ({
+                x: canvas.width * 0.5 + (Math.random() - 0.5) * 160,
+                y: canvas.height * 0.45,
+                vx: (Math.random() - 0.5) * 13,
+                vy: -Math.random() * 11 - 4,
+                size: Math.random() * 8 + 5,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                rot: Math.random() * Math.PI * 2,
+                vRot: (Math.random() - 0.5) * 0.2,
+                isHeart: Math.random() > 0.4,
+                alpha: 1
+            }));
+
+            let frame = 0;
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let alive = false;
+                for (const p of particles) {
+                    p.x += p.vx; p.y += p.vy; p.vy += 0.28; p.rot += p.vRot;
+                    if (frame > 45) p.alpha -= 0.02;
+                    if (p.alpha <= 0) continue;
+                    alive = true;
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, p.alpha);
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.fillStyle = p.color;
+                    if (p.isHeart) {
+                        ctx.font = `${p.size * 1.6}px serif`;
+                        ctx.fillText('♥', -p.size / 2, p.size / 2);
+                    } else {
+                        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                    }
+                    ctx.restore();
+                }
+                frame++;
+                if (alive && frame < 140) requestAnimationFrame(animate);
+                else ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+            animate();
+        }
+
+        class ProposalGameApp {
+            constructor() {
+                this.sfx = new SoundFX();
+                this.db = null;
+                this.auth = null;
+                this.user = null;
+                this.roomCode = null;
+                this.roomData = null;
+                this.unsubscribe = null;
+
+                this.localWordDrafts = [];
+                this.renderedWritingCount = 0;
+                this.init();
+            }
+
+            async init() {
+                this.buildEmojiPalette();
+                this.applyRoomCodeFromUrl();
+                document.getElementById('joinCodeInput').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') this.joinRoom();
+                });
+                document.getElementById('sharedWordInput').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') this.addSharedWord();
+                });
+
+                try {
+                    const fbApp = initializeApp(FIREBASE_CONFIG);
+                    this.auth = getAuth(fbApp);
+                    this.db = getDatabase(fbApp);
+                    await this.auth.authStateReady();
+                    if (!this.auth.currentUser) await signInAnonymously(this.auth);
+                    this.user = this.auth.currentUser;
+                } catch (err) {
+                    console.error("Firebase 초기화 실패:", err);
+                    this.showToast("서버 연결에 실패했습니다. 새로고침 해주세요.", "error");
+                } finally {
+                    this.showView('lobbyView');
+                }
+            }
+
+            showView(viewId) {
+                ['loadingView', 'lobbyView', 'waitingView', 'writingView', 'composeView', 'revealView', 'resultView', 'gameOverView'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.toggle('hidden', id !== viewId);
+                });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            showToast(msg, type = "info") {
+                const container = document.getElementById('toastContainer');
+                const toast = document.createElement('div');
+                const bg = type === "error" ? "bg-burgundy text-white" : type === "success" ? "bg-gold-dark text-white" : "bg-white text-burgundy border border-rose-light";
+                toast.className = `${bg} px-4 py-2.5 rounded-2xl shadow-lg text-sm font-bold animate-reveal text-center`;
+                toast.textContent = msg;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transition = 'opacity 0.3s';
+                    setTimeout(() => toast.remove(), 300);
+                }, 2600);
+            }
+
+            toggleSound() {
+                this.sfx.enabled = !this.sfx.enabled;
+                document.getElementById('soundIcon').textContent = this.sfx.enabled ? '🔊' : '🔇';
+                this.showToast(this.sfx.enabled ? "효과음이 켜졌습니다." : "효과음이 꺼졌습니다.");
+            }
+
+            generateRoomCode() {
+                const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+                let code = "";
+                for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+                return code;
+            }
+
+            getRoomRef(code) {
+                return ref(this.db, `proposal_rooms/${code}`);
+            }
+
+            copyRoomCode() {
+                if (!this.roomCode) return;
+                this.copyToClipboard(this.roomCode, `방 코드 [${this.roomCode}] 복사 완료!`);
+            }
+
+            copyToClipboard(text, successMsg) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    this.sfx.click();
+                    this.showToast(successMsg, "success");
+                } catch (e) {
+                    this.showToast("복사에 실패했습니다. 직접 복사해주세요.", "error");
+                }
+                document.body.removeChild(ta);
+            }
+
+            applyRoomCodeFromUrl() {
+                try {
+                    const params = new URLSearchParams(window.location.search);
+                    const code = (params.get('room') || '').trim().toUpperCase();
+                    if (code) {
+                        const input = document.getElementById('joinCodeInput');
+                        if (input) input.value = code;
+                    }
+                } catch (e) {}
+            }
+
+            getInviteLink() {
+                try {
+                    const url = new URL(window.location.href);
+                    if (this.roomCode) url.searchParams.set('room', this.roomCode);
+                    return url.toString();
+                } catch (e) {
+                    return window.location.href;
+                }
+            }
+
+            openShareEditModal() {
+                this.sfx.click();
+                const link = this.getInviteLink();
+                const linkInput = document.getElementById('inviteLinkInput');
+                if (linkInput) linkInput.value = link;
+
+                const editor = document.getElementById('sourceEditorTextarea');
+                if (editor) {
+                    editor.value = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                }
+                document.getElementById('shareEditModal').classList.remove('hidden');
+            }
+
+            closeShareEditModal() {
+                document.getElementById('shareEditModal').classList.add('hidden');
+            }
+
+            copyInviteLink() {
+                const link = this.getInviteLink();
+                this.copyToClipboard(link, "초대 링크가 복사되었습니다!");
+            }
+
+            resetSourceEditor() {
+                const editor = document.getElementById('sourceEditorTextarea');
+                if (!editor) return;
+                this.sfx.click();
+                editor.value = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                this.showToast("현재 불러온 원본 코드로 되돌렸습니다.");
+            }
+
+            downloadHtmlFile() {
+                try {
+                    const editor = document.getElementById('sourceEditorTextarea');
+                    const content = (editor && editor.value.trim())
+                        ? editor.value
+                        : ('<!DOCTYPE html>\n' + document.documentElement.outerHTML);
+                    const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'proposal_game.html';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    this.sfx.success?.();
+                    this.showToast("proposal_game.html 다운로드 완료!", "success");
+                } catch (e) {
+                    console.error(e);
+                    this.showToast("파일 다운로드에 실패했습니다.", "error");
+                }
+            }
+
+            applySourceInPage() {
+                const editor = document.getElementById('sourceEditorTextarea');
+                const html = editor?.value || '';
+                if (!html.includes('<html') && !html.includes('<body')) {
+                    return this.showToast("올바른 HTML 코드가 아닙니다.", "error");
+                }
+                try {
+                    document.open();
+                    document.write(html);
+                    document.close();
+                } catch (e) {
+                    console.error(e);
+                    this.showToast("화면 적용 중 오류가 발생했습니다.", "error");
+                }
+            }
+
+            // --- 방 생성 & 입장 ---
+            async createRoom() {
+                if (!this.user) return this.showToast("서버 연결 중입니다. 잠시만요!", "error");
+                const name = document.getElementById('nicknameInput').value.trim();
+                if (!name) return this.showToast("닉네임을 먼저 입력해주세요!", "error");
+
+                this.sfx.click();
+                const code = this.generateRoomCode();
+                const newRoom = {
+                    code,
+                    hostId: this.user.uid,
+                    phase: 'waiting', // waiting, writing, compose, reveal, result, gameover
+                    settings: {
+                        wordsPerPlayer: 5,
+                        handSize: 5,
+                        minRequiredWords: 2,
+                        maxProposalChars: 200,
+                        allowSharedDictionary: true,
+                        allowEmojiPalette: true,
+                        anonymousReveal: true,
+                        totalRounds: 5,
+                        targetScore: 3,
+                        useDefaultDeck: true
+                    },
+                    players: {
+                        [this.user.uid]: {
+                            id: this.user.uid,
+                            name,
+                            score: 0,
+                            isBot: false,
+                            order: 0,
+                            joinedAt: Date.now()
+                        }
+                    },
+                    sharedWords: [],
+                    submittedWords: {},
+                    deck: [],
+                    round: 0,
+                    targetId: null,
+                    lastWinnerId: null, // 반지 받은 사람 = 다음 라운드 타겟
+                    hands: {},
+                    proposals: {},
+                    proposalOrder: [],
+                    revealIndex: 0,
+                    revealMode: 'single', // 'single' | 'all'
+                    roundResult: null,
+                    hallOfFame: [],
+                    updatedAt: Date.now()
+                };
+
+                try {
+                    await setDoc(this.getRoomRef(code), newRoom);
+                    this.roomCode = code;
+                    this.subscribeRoom(code);
+                    this.showToast(`방 [${code}]이 생성되었습니다!`, "success");
+                } catch (err) {
+                    console.error(err);
+                    this.showToast("방 생성 중 오류가 발생했습니다.", "error");
+                }
+            }
+
+            async joinRoom() {
+                if (!this.user) return this.showToast("서버 연결 중입니다. 잠시만요!", "error");
+                const name = document.getElementById('nicknameInput').value.trim();
+                const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+                if (!name) return this.showToast("닉네임을 먼저 입력해주세요!", "error");
+                if (!code || code.length < 4) return this.showToast("올바른 방 코드를 입력해주세요!", "error");
+
+                this.sfx.click();
+                try {
+                    const snap = await getDoc(this.getRoomRef(code));
+                    if (!snap.exists()) return this.showToast("존재하지 않는 방 코드입니다.", "error");
+
+                    const data = snap.data();
+                    if (!data.players?.[this.user.uid]) {
+                        const existingPlayers = Object.values(data.players || {});
+                        const maxOrder = existingPlayers.reduce((m, p) => Math.max(m, p.order || 0), -1);
+                        await updateDoc(this.getRoomRef(code), {
+                            [`players.${this.user.uid}`]: {
+                                id: this.user.uid,
+                                name,
+                                score: 0,
+                                isBot: false,
+                                order: maxOrder + 1,
+                                joinedAt: Date.now()
+                            },
+                            updatedAt: Date.now()
+                        });
+                    }
+                    this.roomCode = code;
+                    this.subscribeRoom(code);
+                } catch (err) {
+                    console.error(err);
+                    this.showToast("입장 중 오류가 발생했습니다.", "error");
+                }
+            }
+
+            subscribeRoom(code) {
+                if (this.unsubscribe) this.unsubscribe();
+                document.getElementById('headerRoomBadge').classList.remove('hidden');
+                document.getElementById('hallOfFameBtn').classList.remove('hidden');
+                document.getElementById('headerRoomCodeText').textContent = code;
+
+                this.unsubscribe = onSnapshot(this.getRoomRef(code), (snap) => {
+                    if (!snap.exists()) {
+                        this.showToast("방이 종료되었습니다.", "error");
+                        this.showView('lobbyView');
+                        return;
+                    }
+                    const prevPhase = this.roomData?.phase;
+                    const prevRound = this.roomData?.round;
+                    const prevRevealIdx = this.roomData?.revealIndex;
+                    const prevRevealMode = this.roomData?.revealMode;
+
+                    this.roomData = snap.data();
+
+                    if (prevPhase !== this.roomData.phase || prevRound !== this.roomData.round) {
+                        if (this.roomData.phase === 'compose') {
+                            const ta = document.getElementById('proposalTextarea');
+                            if (ta) ta.value = '';
+                        }
+                        if (this.roomData.phase === 'result' || this.roomData.phase === 'gameover') {
+                            launchConfetti();
+                            this.sfx.win();
+                        }
+                    }
+                    if (this.roomData.phase === 'reveal' && (prevRevealIdx !== this.roomData.revealIndex || prevRevealMode !== this.roomData.revealMode)) {
+                        this.sfx.reveal();
+                    }
+
+                    this.render();
+                }, (err) => {
+                    console.error("동기화 오류:", err);
+                });
+            }
+
+            isHost() { return this.user && this.roomData && this.roomData.hostId === this.user.uid; }
+            getSortedPlayers() { return Object.values(this.roomData?.players || {}).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)); }
+
+            render() {
+                if (!this.roomData) return;
+                const phase = this.roomData.phase;
+                if (phase === 'waiting') { this.showView('waitingView'); this.renderWaiting(); }
+                else if (phase === 'writing') { this.showView('writingView'); this.renderWriting(); }
+                else if (phase === 'compose') { this.showView('composeView'); this.renderCompose(); }
+                else if (phase === 'reveal') { this.showView('revealView'); this.renderReveal(); }
+                else if (phase === 'result') { this.showView('resultView'); this.renderResult(); }
+                else if (phase === 'gameover') { this.showView('gameOverView'); this.renderGameOver(); }
+            }
+
+            // --- 대기실 & 방 공용 단어장 & 자유 설정 ---
+            renderWaiting() {
+                document.getElementById('lobbyRoomCode').textContent = this.roomCode;
+                const players = this.getSortedPlayers();
+                document.getElementById('playerCountBadge').textContent = `${players.length}명`;
+
+                document.getElementById('waitingPlayerList').innerHTML = players.map(p => {
+                    const isHostPlayer = p.id === this.roomData.hostId;
+                    const isMe = p.id === this.user.uid;
+                    return `
+                        <div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-cream border ${isMe ? 'border-rose' : 'border-blush'}">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-8 h-8 rounded-full flex items-center justify-center text-sm bg-white shadow-sm">
+                                    ${p.isBot ? '🤖' : isHostPlayer ? '👑' : '💌'}
+                                </span>
+                                <span class="font-bold text-burgundy text-sm">${this.escapeHtml(p.name)}</span>
+                                ${isMe ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose/15 text-rose-dark font-bold">나</span>' : ''}
+                            </div>
+                            <span class="text-xs font-medium text-burgundy/50">
+                                ${isHostPlayer ? '방장' : p.isBot ? '가상친구' : '준비완료'}
+                            </span>
+                        </div>
+                    `;
+                }).join('');
+
+                // 공용 단어장 렌더링
+                const s = this.normalizeSettings(this.roomData.settings);
+                const shared = this.roomData.sharedWords || [];
+                document.getElementById('sharedWordCountBadge').textContent = `${shared.length}개`;
+                const sharedInput = document.getElementById('sharedWordInput');
+                const sharedSection = sharedInput?.closest('.space-y-3');
+                if (sharedSection) {
+                    sharedInput.disabled = !s.allowSharedDictionary;
+                    const addBtn = sharedSection.querySelector('button[onclick="app.addSharedWord()"]');
+                    if (addBtn) addBtn.disabled = !s.allowSharedDictionary;
+                }
+                const sharedEl = document.getElementById('sharedWordsList');
+                if (!s.allowSharedDictionary) {
+                    sharedEl.innerHTML = `<span class="text-xs text-burgundy/50 py-1">방장이 공용 사전 단어장을 비활성화했습니다.</span>`;
+                } else if (shared.length === 0) {
+                    sharedEl.innerHTML = `<span class="text-xs text-burgundy/40 py-1">아직 추가된 공용 단어가 없습니다.</span>`;
+                } else {
+                    sharedEl.innerHTML = shared.map((w, idx) => `
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cream border border-gold-light text-burgundy text-xs font-bold max-w-full break-all">
+                            ${this.escapeHtml(w)}
+                            <button onclick="app.removeSharedWord(${idx})" class="text-rose-dark/70 hover:text-burgundy text-[11px] flex-shrink-0">✕</button>
+                        </span>
+                    `).join('');
+                }
+
+                // 설정값 반영
+                const host = this.isHost();
+                document.getElementById('hostSettingsPanel').classList.toggle('hidden', !host);
+                document.getElementById('addBotBtn').classList.toggle('hidden', !host);
+                document.getElementById('guestWaitingNote').classList.toggle('hidden', host);
+
+                if (host) {
+                    this.setMinRequiredMax(s.handSize);
+                    Object.keys(NUM_SETTINGS).forEach(key => this.showNumSetting(key, s[key]));
+
+                    this.syncToggleBtn('toggleSharedDictBtn', 'sharedDictStatus', s.allowSharedDictionary);
+                    this.syncToggleBtn('toggleEmojiPaletteBtn', 'emojiPaletteStatus', s.allowEmojiPalette);
+                    this.syncToggleBtn('toggleAnonymousRevealBtn', 'anonymousRevealStatus', s.anonymousReveal);
+                } else {
+                    document.getElementById('guestSettingSummary').textContent =
+                        `설정: 작성 ${s.wordsPerPlayer}장 · 손패 ${s.handSize}장 · 필수 ${s.minRequiredWords}개 · ${s.maxProposalChars}자 · ${s.totalRounds}R · 목표 반지 ${s.targetScore}개 · 공용${s.allowSharedDictionary ? 'ON' : 'OFF'} · 이모티콘${s.allowEmojiPalette ? 'ON' : 'OFF'} · 익명${s.anonymousReveal ? 'ON' : 'OFF'}`;
+                }
+            }
+
+            normalizeSettings(raw = {}) {
+                const num = (key, max = NUM_SETTINGS[key].max) => {
+                    const { min, def } = NUM_SETTINGS[key];
+                    const n = raw[key] === undefined ? NaN : Math.round(Number(raw[key]));
+                    return Math.min(max, Math.max(min, Number.isNaN(n) ? def : n));
+                };
+                const handSize = num('handSize');
+                return {
+                    wordsPerPlayer: num('wordsPerPlayer'),
+                    handSize,
+                    minRequiredWords: num('minRequiredWords', handSize),
+                    maxProposalChars: num('maxProposalChars'),
+                    totalRounds: num('totalRounds'),
+                    targetScore: num('targetScore'),
+                    allowSharedDictionary: raw.allowSharedDictionary !== false,
+                    allowEmojiPalette: raw.allowEmojiPalette !== false,
+                    anonymousReveal: raw.anonymousReveal !== false,
+                    useDefaultDeck: raw.useDefaultDeck !== false
+                };
+            }
+
+            syncToggleBtn(btnId, statusId, isOn) {
+                const btn = document.getElementById(btnId);
+                const label = document.getElementById(statusId);
+                if (!btn || !label) return;
+                btn.className = `w-full py-1.5 px-3 rounded-xl border text-xs font-bold transition flex items-center justify-between ${
+                    isOn ? 'bg-gold-light/30 text-gold-dark border-gold-light' : 'bg-white text-burgundy/50 border-blush'
+                }`;
+                label.textContent = isOn ? 'ON' : 'OFF';
+            }
+
+            async addSharedWord() {
+                if (!this.normalizeSettings(this.roomData?.settings).allowSharedDictionary) {
+                    return this.showToast("공용 사전 단어장이 비활성화되어 있습니다.", "error");
+                }
+                const input = document.getElementById('sharedWordInput');
+                const word = input.value.trim();
+                if (!word) return;
+                this.sfx.click();
+                const current = this.roomData.sharedWords || [];
+                if (current.length >= 60) return this.showToast("공용 단어장은 최대 60개까지 가능합니다.", "error");
+                input.value = '';
+                await updateDoc(this.getRoomRef(this.roomCode), {
+                    sharedWords: [...current, word],
+                    updatedAt: Date.now()
+                });
+            }
+
+            async removeSharedWord(idx) {
+                this.sfx.click();
+                const current = [...(this.roomData.sharedWords || [])];
+                current.splice(idx, 1);
+                await updateDoc(this.getRoomRef(this.roomCode), {
+                    sharedWords: current,
+                    updatedAt: Date.now()
+                });
+            }
+
+            // 슬라이드와 숫자 칸을 같은 값으로. 지금 타자 치는 중인 칸은 건드리지 않는다
+            showNumSetting(key, val) {
+                const { id } = NUM_SETTINGS[key];
+                document.getElementById(id).value = val;
+                const typed = document.getElementById(`${id}Num`);
+                if (document.activeElement !== typed) typed.value = val;
+            }
+
+            // 필수 포함 단어 수는 손패 수를 넘을 수 없다
+            setMinRequiredMax(handSize) {
+                document.getElementById('settingMinRequired').max = handSize;
+                document.getElementById('settingMinRequiredNum').max = handSize;
+                document.getElementById('settingMinRequiredMaxLabel').textContent = `${handSize}개`;
+            }
+
+            updateSettingLocal(key, val) {
+                this.showNumSetting(key, val);
+                if (key === 'handSize') {
+                    const now = this.normalizeSettings(this.roomData?.settings).minRequiredWords;
+                    this.setMinRequiredMax(val);
+                    this.showNumSetting('minRequiredWords', Math.min(now, val));
+                }
+            }
+
+            // 숫자 칸에 직접 친 값: 범위를 벗어나면 가장 가까운 값으로 맞춘다
+            async commitTypedSetting(key, el) {
+                if (!this.isHost()) return;
+                const s = this.normalizeSettings(this.roomData.settings);
+                const { min } = NUM_SETTINGS[key];
+                const max = key === 'minRequiredWords' ? s.handSize : NUM_SETTINGS[key].max;
+                const n = Math.round(Number(el.value));
+                if (el.value.trim() === '' || Number.isNaN(n)) { el.value = s[key]; return; }
+                const val = Math.min(max, Math.max(min, n));
+                if (val !== n) this.showToast(`${min}부터 ${max}까지만 정할 수 있어요!`, "error");
+                el.value = val;
+                this.updateSettingLocal(key, val);
+                await this.updateSetting(key, val);
+            }
+
+            async updateSetting(key, val) {
+                if (!this.isHost()) return;
+                this.sfx.click();
+                const next = this.normalizeSettings({ ...(this.roomData.settings || {}), [key]: val });
+                const updates = { [`settings.${key}`]: next[key], updatedAt: Date.now() };
+                if (key === 'handSize') {
+                    updates['settings.minRequiredWords'] = next.minRequiredWords;
+                }
+                await updateDoc(this.getRoomRef(this.roomCode), updates);
+            }
+
+            async toggleBoolSetting(key) {
+                if (!this.isHost()) return;
+                const current = this.normalizeSettings(this.roomData.settings)[key];
+                this.updateSetting(key, !current);
+            }
+
+            async toggleDefaultDeck() {
+                if (!this.isHost()) return;
+                this.toggleBoolSetting('useDefaultDeck');
+            }
+
+            async addBot() {
+                if (!this.isHost()) return;
+                const players = this.getSortedPlayers();
+                if (players.length >= 8) return this.showToast("최대 8명까지 함께할 수 있어요!");
+                const usedNames = new Set(players.map(p => p.name));
+                const botName = BOT_NAMES.find(n => !usedNames.has(n)) || `가상친구 ${players.length + 1}`;
+                const botId = `bot_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+                const maxOrder = players.reduce((m, p) => Math.max(m, p.order || 0), -1);
+
+                this.sfx.click();
+                await updateDoc(this.getRoomRef(this.roomCode), {
+                    [`players.${botId}`]: { id: botId, name: botName, score: 0, isBot: true, order: maxOrder + 1, joinedAt: Date.now() },
+                    updatedAt: Date.now()
+                });
+            }
+
+            async startWritingPhase() {
+                if (!this.isHost()) return;
+                const players = this.getSortedPlayers();
+                if (players.length < 2) return this.showToast("최소 2명이 필요합니다! '가상 친구 추가'를 눌러보세요.", "error");
+                this.sfx.reveal();
+
+                const count = this.roomData.settings.wordsPerPlayer || 5;
+                const botWords = {};
+                players.filter(p => p.isBot).forEach(b => {
+                    botWords[b.id] = this.pickRandom(ALL_DEFAULT_WORDS, count);
+                });
+
+                await updateDoc(this.getRoomRef(this.roomCode), {
+                    phase: 'writing',
+                    submittedWords: botWords,
+                    updatedAt: Date.now()
+                });
+            }
+
+            // --- [1단계] 라운드 단어 작성 ---
+            buildWordInputs(count) {
+                if (this.renderedWritingCount === count) return;
+                this.renderedWritingCount = count;
+                this.localWordDrafts = Array(count).fill("");
+                const container = document.getElementById('wordInputsContainer');
+                container.innerHTML = Array.from({ length: count }, (_, i) => `
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-full bg-blush text-rose-dark text-xs font-bold flex items-center justify-center flex-shrink-0">${i + 1}</span>
+                        <input id="wordInput_${i}" type="text" maxlength="16" placeholder="예: 치킨 닭다리, 너의 미소, 전세자금..."
+                            oninput="app.updateDraft(${i}, this.value)"
+                            class="flex-1 px-4 py-2.5 rounded-xl bg-cream border border-rose-light/40 focus:border-rose outline-none text-burgundy text-sm font-medium transition">
+                    </div>
+                `).join('');
+            }
+
+            updateDraft(idx, val) { this.localWordDrafts[idx] = val; }
+
+            fillRandomWords(category = 'mixed') {
+                this.sfx.card();
+                const count = this.roomData.settings.wordsPerPlayer || 5;
+                const pool = category === 'mixed' ? ALL_DEFAULT_WORDS : (DEFAULT_WORDS[category] || ALL_DEFAULT_WORDS);
+                const picks = this.pickRandom(pool, count);
+                picks.forEach((word, i) => {
+                    this.localWordDrafts[i] = word;
+                    const el = document.getElementById(`wordInput_${i}`);
+                    if (el) el.value = word;
+                });
+            }
+
+            renderWriting() {
+                const count = this.roomData.settings.wordsPerPlayer || 5;
+                document.getElementById('writingCountTitle').textContent = count;
+                this.buildWordInputs(count);
+
+                const submitted = this.roomData.submittedWords || {};
+                const iSubmitted = Boolean(submitted[this.user.uid]);
+
+                document.getElementById('writingFormCard').classList.toggle('hidden', iSubmitted);
+                document.getElementById('writingSubmittedCard').classList.toggle('hidden', !iSubmitted);
+
+                const players = this.getSortedPlayers();
+                const doneCount = players.filter(p => Boolean(submitted[p.id])).length;
+                document.getElementById('writingProgressText').textContent = `${doneCount} / ${players.length} 완료`;
+                document.getElementById('writingStatusBadges').innerHTML = players.map(p => {
+                    const done = Boolean(submitted[p.id]);
+                    return `<span class="px-3 py-1 rounded-full text-xs font-bold ${done ? 'bg-rose text-white' : 'bg-cream text-burgundy/50 border border-blush'}">
+                        ${done ? '✓ ' : '⋯ '}${this.escapeHtml(p.name)}
+                    </span>`;
+                }).join('');
+
+                document.getElementById('hostForceComposeWrap').classList.toggle('hidden', !this.isHost());
+
+                if (this.isHost() && doneCount === players.length && players.length >= 2) {
+                    this.startRound(1);
+                }
+            }
+
+            async submitWords() {
+                const count = this.roomData.settings.wordsPerPlayer || 5;
+                const words = this.localWordDrafts.map(w => w.trim()).filter(Boolean);
+                if (words.length < count) {
+                    return this.showToast(`단어 ${count}장을 모두 입력해주세요! (랜덤 채우기 활용 가능)`, "error");
+                }
+                this.sfx.click();
+                await updateDoc(this.getRoomRef(this.roomCode), {
+                    [`submittedWords.${this.user.uid}`]: words,
+                    updatedAt: Date.now()
+                });
+            }
+
+            async forceStartComposePhase() {
+                if (!this.isHost()) return;
+                await this.startRound(1);
+            }
+
+            // --- 라운드 시작 (반지 받은 사람이 다음 타겟!) ---
+            async startRound(roundNum) {
+                const players = this.getSortedPlayers();
+                if (players.length < 2) return;
+                const s = this.normalizeSettings(this.roomData.settings);
+
+                // 덱 구성: 허용 시 방 공용 단어장 + 라운드 개인 단어 + (옵션) 기본 단어
+                let deck = s.allowSharedDictionary ? [...(this.roomData.sharedWords || [])] : [];
+                Object.values(this.roomData.submittedWords || {}).forEach(arr => deck.push(...arr));
+                if (s.useDefaultDeck || deck.length < 15) {
+                    deck.push(...ALL_DEFAULT_WORDS);
+                }
+
+                // [요구사항 7] 이전 라운드에서 반지를 받은 사람이 다음 라운드 타겟!
+                let targetPlayer = null;
+                if (roundNum > 1 && this.roomData.lastWinnerId) {
+                    targetPlayer = players.find(p => p.id === this.roomData.lastWinnerId);
+                }
+                if (!targetPlayer) {
+                    targetPlayer = players[(roundNum - 1) % players.length];
+                }
+
+                const handSize = s.handSize;
+                const minReq = Math.min(s.minRequiredWords, handSize);
+                const hands = {};
+                const proposals = {};
+
+                players.forEach(p => {
+                    if (p.id === targetPlayer.id) return;
+                    const hand = this.pickRandom(deck, handSize);
+                    hands[p.id] = hand;
+
+                    if (p.isBot) {
+                        const reqWords = this.pickRandom(hand, Math.max(1, Math.min(minReq || 1, hand.length)));
+                        const suffix = s.allowEmojiPalette ? ' 💍❤️' : '';
+                        const botText = `내 인생의 ${reqWords[0] || '운명'} 같은 너! 함께여서 행복해${suffix}`.slice(0, s.maxProposalChars);
+                        proposals[p.id] = { text: botText, authorId: p.id, authorName: p.name };
+                    }
+                });
+
+                await updateDoc(this.getRoomRef(this.roomCode), {
+                    phase: 'compose',
+                    round: roundNum,
+                    targetId: targetPlayer.id,
+                    deck,
+                    hands,
+                    proposals,
+                    proposalOrder: [],
+                    revealIndex: 0,
+                    revealMode: 'single',
+                    roundResult: null,
+                    updatedAt: Date.now()
+                });
+            }
+
+            // --- [2단계] 자유 텍스트 + 필수 단어 조합기 ---
+            buildEmojiPalette() {
+                const container = document.getElementById('emojiPalette');
+                container.querySelectorAll('button').forEach(b => b.remove());
+                container.insertAdjacentHTML('beforeend', EMOJIS.map(em => `
+                    <button type="button" onclick="app.insertText('${em}')" class="word-chip w-8 h-8 rounded-full bg-cream border border-blush hover:bg-rose-light/30 flex items-center justify-center text-base transition">
+                        ${em}
+                    </button>
+                `).join(''));
+            }
+
+            insertText(str) {
+                const ta = document.getElementById('proposalTextarea');
+                if (!ta) return;
+                const s = this.normalizeSettings(this.roomData?.settings);
+                this.sfx.card();
+                const start = ta.selectionStart ?? ta.value.length;
+                const end = ta.selectionEnd ?? ta.value.length;
+                const combined = ta.value.slice(0, start) + str + ta.value.slice(end);
+                ta.value = combined.slice(0, s.maxProposalChars);
+                ta.focus();
+                const nextPos = Math.min(start + str.length, ta.value.length);
+                ta.selectionStart = ta.selectionEnd = nextPos;
+                this.onProposalTextChange();
+            }
+
+            clearProposalText() {
+                const ta = document.getElementById('proposalTextarea');
+                if (ta) ta.value = '';
+                this.onProposalTextChange();
+            }
+
+            onProposalTextChange() {
+                const s = this.normalizeSettings(this.roomData?.settings);
+                const ta = document.getElementById('proposalTextarea');
+                if (ta) {
+                    ta.maxLength = s.maxProposalChars;
+                    if (ta.value.length > s.maxProposalChars) {
+                        ta.value = ta.value.slice(0, s.maxProposalChars);
+                    }
+                }
+                const palette = document.getElementById('emojiPalette');
+                if (palette) {
+                    palette.classList.toggle('hidden', !s.allowEmojiPalette);
+                }
+
+                const hand = this.roomData?.hands?.[this.user?.uid] || [];
+                const minReq = Math.min(s.minRequiredWords, hand.length);
+                const text = ta?.value || '';
+
+                let usedCount = 0;
+                const handContainer = document.getElementById('handCardsContainer');
+                if (handContainer) {
+                    handContainer.innerHTML = hand.map((word) => {
+                        const isUsed = text.includes(word);
+                        if (isUsed) usedCount++;
+                        return `
+                            <button type="button" onclick="app.insertText('${this.escapeHtml(this.escapeJs(word))}')"
+                                class="word-chip p-3 rounded-2xl border-2 text-sm font-serif font-bold transition shadow-sm flex items-center justify-center gap-1.5 break-all ${
+                                    isUsed
+                                        ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
+                                        : 'bg-cream border-rose-light/60 text-burgundy hover:border-rose hover:bg-blush/50'
+                                }">
+                                <span class="flex-shrink-0">${isUsed ? '✓' : '+'}</span>
+                                <span>${this.escapeHtml(word)}</span>
+                            </button>
+                        `;
+                    }).join('');
+                }
+
+                const charCountEl = document.getElementById('proposalCharCount');
+                if (charCountEl) charCountEl.textContent = `${text.length} / ${s.maxProposalChars}자`;
+
+                const badge = document.getElementById('requiredCheckBadge');
+                if (badge) {
+                    const ok = usedCount >= minReq;
+                    badge.textContent = `필수 포함: ${usedCount} / ${minReq}${ok ? ' ✓' : ''}`;
+                    badge.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose/10 text-rose-dark'}`;
+                }
+            }
+
+            renderCompose() {
+                const players = this.getSortedPlayers();
+                const s = this.normalizeSettings(this.roomData.settings);
+                const target = players.find(p => p.id === this.roomData.targetId);
+                const isTarget = this.roomData.targetId === this.user.uid;
+                const proposals = this.roomData.proposals || {};
+                const iSubmitted = Boolean(proposals[this.user.uid]);
+
+                document.getElementById('roundNumberBadge').textContent = `R${this.roomData.round}/${s.totalRounds}`;
+                document.getElementById('composeTargetName').textContent = target ? target.name : '-';
+                document.getElementById('miniScoreboard').innerHTML = players.map(p => `
+                    <span class="px-2 py-0.5 rounded-full bg-cream border border-blush text-[11px] font-bold text-burgundy">
+                        ${this.escapeHtml(p.name)} <span class="text-rose-dark">💍${p.score || 0}</span>
+                    </span>
+                `).join('');
+
+                const composers = players.filter(p => p.id !== this.roomData.targetId);
+                const doneCount = composers.filter(p => Boolean(proposals[p.id])).length;
+
+                document.getElementById('targetWaitingBox').classList.toggle('hidden', !isTarget);
+                document.getElementById('composerBox').classList.toggle('hidden', isTarget || iSubmitted);
+                document.getElementById('composerDoneBox').classList.toggle('hidden', isTarget || !iSubmitted);
+
+                if (isTarget) {
+                    document.getElementById('targetComposeProgress').textContent = `${doneCount} / ${composers.length}`;
+                } else if (iSubmitted) {
+                    const submittedText = proposals[this.user.uid].text;
+                    const previewEl = document.getElementById('mySubmittedPreview');
+                    previewEl.textContent = `"${submittedText}"`;
+                    previewEl.className = `proposal-text-safe ${this.getRevealFontClass(submittedText.length)} text-rose-dark bg-cream px-4 py-3 rounded-2xl border border-blush inline-block max-w-full`;
+                    document.getElementById('composerProgressText').textContent = `제출 현황: ${doneCount} / ${composers.length}`;
+                } else {
+                    this.onProposalTextChange();
+                }
+
+                if (this.isHost() && doneCount === composers.length && composers.length > 0) {
+                    const shuffledIds = this.shuffle([...Object.keys(proposals)]);
+                    updateDoc(this.getRoomRef(this.roomCode), {
+                        phase: 'reveal',
+                        proposalOrder: shuffledIds,
+                        revealIndex: 0,
+                        revealMode: 'single',
+                        updatedAt: Date.now()
+                    });
+                }
+            }
+
+            async submitProposal() {
+                const s = this.normalizeSettings(this.roomData.settings);
+                const hand = this.roomData.hands?.[this.user.uid] || [];
+                const minReq = Math.min(s.minRequiredWords, hand.length);
+                const text = (document.getElementById('proposalTextarea')?.value || '').trim();
+                if (!text) return this.showToast("프로포즈 문장을 작성해주세요!", "error");
+                if (text.length > s.maxProposalChars) {
+                    return this.showToast(`최대 ${s.maxProposalChars}자까지 작성할 수 있습니다!`, "error");
+                }
+
+                const usedCount = hand.filter(w => text.includes(w)).length;
+                if (usedCount < minReq) {
+                    return this.showToast(`손패 단어를 최소 ${minReq}개 이상 포함해야 합니다! (현재 ${usedCount}개)`, "error");
+                }
+
+                const myName = this.roomData.players[this.user.uid]?.name || "익명";
+                this.sfx.reveal();
+                await updateDoc(this.getRoomRef(this.roomCode), {
+                    [`proposals.${this.user.uid}`]: { text, authorId: this.user.uid, authorName: myName },
+                    updatedAt: Date.now()
+                });
+            }
+
+            // 문장 길이에 따라 반응형 폰트 크기 클래스 반환 (오버플로 방지)
+            getRevealFontClass(len = 0) {
+                if (len <= 24) return 'text-xl sm:text-3xl';
+                if (len <= 55) return 'text-lg sm:text-2xl';
+                if (len <= 110) return 'text-base sm:text-xl';
+                return 'text-sm sm:text-base';
+            }
+
+            // 글이 화면 높이의 ratio를 넘으면 14px까지 글씨를 줄인다. 그래도 길면 칸이 늘어난다
+            fitText(el, ratio) {
+                el.style.fontSize = '';
+                let size = parseFloat(getComputedStyle(el).fontSize);
+                const limit = window.innerHeight * ratio;
+                while (size > 14 && el.scrollHeight > limit) {
+                    size -= 1;
+                    el.style.fontSize = `${size}px`;
+                }
+            }
+
+            // --- [3단계] 다같이 하나하나 넘기기 -> 전체 보기 -> 최종 선정 ---
+            renderReveal() {
+                const players = this.getSortedPlayers();
+                const s = this.normalizeSettings(this.roomData.settings);
+                const target = players.find(p => p.id === this.roomData.targetId);
+                const isTarget = this.roomData.targetId === this.user.uid;
+                const order = this.roomData.proposalOrder || [];
+                const mode = this.roomData.revealMode || 'single';
+                const idx = this.roomData.revealIndex || 0;
+
+                document.getElementById('revealTargetName').textContent = target ? target.name : '-';
+                document.getElementById('revealSingleStage').classList.toggle('hidden', mode !== 'single');
+                document.getElementById('revealAllStage').classList.toggle('hidden', mode !== 'all');
+
+                if (mode === 'single') {
+                    document.getElementById('revealPhaseBadge').textContent = "3단계 · 하나씩 함께 감상";
+                    document.getElementById('revealSubHint').textContent = "모두가 함께 한 장씩 넘기며 읽어보세요!";
+                    const authorId = order[idx];
+                    const prop = this.roomData.proposals?.[authorId];
+                    document.getElementById('singleRevealIndexBadge').textContent = `프로포즈 ${idx + 1} / ${order.length}`;
+                    const singleEl = document.getElementById('singleRevealText');
+                    const textVal = prop ? `"${prop.text}"` : '';
+                    singleEl.textContent = textVal;
+                    singleEl.className = `proposal-text-safe font-serif font-bold text-burgundy leading-relaxed py-2 ${this.getRevealFontClass(textVal.length)}`;
+
+                    this.fitText(singleEl, 0.45);
+
+                    const isLast = idx >= order.length - 1;
+                    document.getElementById('nextRevealBtn').textContent = isLast ? "👀 전체 목록 보기" : "✨ 다음 프로포즈 보기";
+                } else {
+                    document.getElementById('revealPhaseBadge').textContent = "4단계 · 전체 보기 & 최종 선정";
+                    document.getElementById('revealSubHint').textContent = s.anonymousReveal ? "모든 프로포즈가 익명으로 공개되었습니다!" : "모든 프로포즈가 공개되었습니다!";
+                    document.getElementById('allProposalsGrid').innerHTML = order.map((authorId, i) => {
+                        const prop = this.roomData.proposals?.[authorId];
+                        if (!prop) return '';
+                        const authorTag = s.anonymousReveal ? `후보 #${i + 1}` : `${this.escapeHtml(prop.authorName || '익명')}님의 고백`;
+                        const fontCls = this.getRevealFontClass(prop.text.length);
+                        return `
+                            <div class="proposal-frame rounded-3xl p-5 sm:p-6 shadow-card animate-reveal text-center space-y-3 overflow-hidden">
+                                <span class="inline-block px-3 py-0.5 rounded-full bg-blush text-rose-dark text-xs font-bold">${authorTag}</span>
+                                <p data-fit="0.3" class="proposal-text-safe font-serif font-bold text-burgundy leading-relaxed ${fontCls}">"${this.escapeHtml(prop.text)}"</p>
+                                ${isTarget ? `
+                                    <button onclick="app.selectWinner('${authorId}')" class="mt-1 px-6 py-2.5 rounded-xl bg-gradient-to-r from-rose to-burgundy text-white text-sm font-bold shadow-md hover:scale-105 active:scale-95 transition">
+                                        💍 이 프로포즈에 반지 주기
+                                    </button>
+                                ` : ''}
+                            </div>
+                        `;
+                    }).join('');
+
+                    document.querySelectorAll('#allProposalsGrid [data-fit]').forEach(el => this.fitText(el, Number(el.dataset.fit)));
+
+                    const hint = document.getElementById('revealAllHint');
+                    if (isTarget) {
+                        hint.textContent = "마음에 쏙 드는 프로포즈를 하나 선택해 반지를 주세요!";
+                    } else if (target?.isBot && this.isHost()) {
+                        hint.innerHTML = `<button onclick="app.botPickWinner()" class="px-6 py-2.5 rounded-xl bg-gold text-white font-bold shadow-sm hover:bg-gold-dark transition">🤖 ${this.escapeHtml(target.name)}의 선택 결과 보기</button>`;
+                    } else {
+                        hint.textContent = `${target?.name || '타겟'}님이 최고의 프로포즈를 고르는 중입니다...`;
+                    }
+                }
+            }
+
+            async revealNextStep() {
+                const order = this.roomData.proposalOrder || [];
+                const idx = this.roomData.revealIndex || 0;
+                if (idx < order.length - 1) {
+                    await updateDoc(this.getRoomRef(this.roomCode), {
+                        revealIndex: idx + 1,
+                        updatedAt: Date.now()
+                    });
+                } else {
+                    await updateDoc(this.getRoomRef(this.roomCode), {
+                        revealMode: 'all',
+                        updatedAt: Date.now()
+                    });
+                }
+            }
+
+            async botPickWinner() {
+                const order = this.roomData.proposalOrder || [];
+                if (order.length === 0) return;
+                await this.selectWinner(order[Math.floor(Math.random() * order.length)]);
+            }
+
+            async selectWinner(winnerId) {
+                const prop = this.roomData.proposals?.[winnerId];
+                const winner = this.roomData.players?.[winnerId];
+                const target = this.roomData.players?.[this.roomData.targetId];
+                if (!prop || !winner) return;
+                const s = this.normalizeSettings(this.roomData.settings);
+
+                const newScore = (winner.score || 0) + 1;
+                const reachedGoal = newScore >= s.targetScore || (this.roomData.round || 1) >= s.totalRounds;
+
+                const hofEntry = {
+                    round: this.roomData.round,
+                    text: prop.text,
+                    authorName: winner.name,
+                    targetName: target ? target.name : '-'
+                };
+
+                await updateDoc(this.getRoomRef(this.roomCode), {
+                    [`players.${winnerId}.score`]: newScore,
+                    lastWinnerId: winnerId, // 다음 라운드 타겟 지정
+                    roundResult: { winnerId, winnerName: winner.name, targetName: target ? target.name : '-', text: prop.text },
+                    hallOfFame: [...(this.roomData.hallOfFame || []), hofEntry],
+                    phase: reachedGoal ? 'gameover' : 'result',
+                    updatedAt: Date.now()
+                });
+            }
+
+            // --- 결과 & 최종 우승 ---
+            renderResult() {
+                const res = this.roomData.roundResult;
+                if (!res) return;
+                const s = this.normalizeSettings(this.roomData.settings);
+                document.getElementById('resultTargetName').textContent = res.targetName;
+                const winEl = document.getElementById('resultWinningText');
+                winEl.textContent = `"${res.text}"`;
+                winEl.className = `proposal-text-safe font-serif font-bold text-burgundy leading-relaxed ${this.getRevealFontClass(res.text.length)}`;
+                document.getElementById('resultWinnerName').textContent = res.winnerName;
+                document.getElementById('resultNextTargetName').textContent = res.winnerName;
+                document.getElementById('resultGoalLabel').textContent = `(목표: 💍 ${s.targetScore}개 · ${s.totalRounds}R)`;
+
+                const players = this.getSortedPlayers().sort((a, b) => (b.score || 0) - (a.score || 0));
+                document.getElementById('resultScoreboard').innerHTML = players.map((p, idx) => `
+                    <div class="flex items-center justify-between px-4 py-2.5 rounded-2xl bg-cream border border-blush">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm font-bold text-gold-dark w-5">${idx + 1}</span>
+                            <span class="font-bold text-burgundy text-sm">${this.escapeHtml(p.name)}</span>
+                        </div>
+                        <span class="font-bold text-rose-dark text-sm">💍 ${p.score || 0}</span>
+                    </div>
+                `).join('');
+
+                this.renderOthers('resultOthers');
+                this.fitText(winEl, 0.35);
+
+                const host = this.isHost();
+                document.getElementById('nextRoundBtn').classList.toggle('hidden', !host);
+                document.getElementById('resultWaitHint').textContent = host ? '' : '방장이 다음 라운드를 시작하는 중입니다...';
+            }
+
+            // 선정이 끝나면 탈락한 후보도 누가 썼는지 보여준다 (익명 모드여도)
+            renderOthers(boxId) {
+                const winnerId = this.roomData.roundResult?.winnerId;
+                const proposals = this.roomData.proposals || {};
+                const ids = (this.roomData.proposalOrder || []).filter(id => id !== winnerId && proposals[id]);
+                document.getElementById(boxId).classList.toggle('hidden', !winnerId || ids.length === 0);
+                document.getElementById(`${boxId}List`).innerHTML = ids.map(id => `
+                    <div class="px-4 py-3 rounded-2xl bg-cream border border-blush space-y-1">
+                        <span class="block text-xs font-bold text-rose-dark">${this.escapeHtml(proposals[id].authorName || '익명')}</span>
+                        <p class="proposal-text-safe font-serif text-sm sm:text-base font-bold text-burgundy leading-relaxed">"${this.escapeHtml(proposals[id].text)}"</p>
+                    </div>
+                `).join('');
+            }
+
+            async startNextRound() {
+                if (!this.isHost()) return;
+                this.sfx.click();
+                await this.startRound((this.roomData.round || 1) + 1);
+            }
+
+            renderGameOver() {
+                const players = this.getSortedPlayers().sort((a, b) => (b.score || 0) - (a.score || 0));
+                const champion = players[0];
+                document.getElementById('finalWinnerName').textContent = champion ? `${champion.name} (💍 ${champion.score}개)` : '-';
+                document.getElementById('finalHallOfFame').innerHTML = this.buildHofHtml(this.roomData.hallOfFame || []);
+                this.renderOthers('finalOthers');
+                const host = this.isHost();
+                document.getElementById('gameOverHostControls').classList.toggle('hidden', !host);
+                document.getElementById('gameOverGuestHint').classList.toggle('hidden', host);
+            }
+
+            async restartSameWords() {
+                if (!this.isHost()) return;
+                const updates = { hallOfFame: [], lastWinnerId: null, updatedAt: Date.now() };
+                Object.keys(this.roomData.players || {}).forEach(uid => { updates[`players.${uid}.score`] = 0; });
+                await updateDoc(this.getRoomRef(this.roomCode), updates);
+                await this.startRound(1);
+            }
+
+            async restartNewWords() {
+                if (!this.isHost()) return;
+                const updates = {
+                    phase: 'waiting', round: 0, hallOfFame: [], lastWinnerId: null,
+                    submittedWords: {}, proposals: {}, proposalOrder: [], updatedAt: Date.now()
+                };
+                Object.keys(this.roomData.players || {}).forEach(uid => { updates[`players.${uid}.score`] = 0; });
+                await updateDoc(this.getRoomRef(this.roomCode), updates);
+            }
+
+            openHallOfFame() {
+                this.sfx.click();
+                document.getElementById('hofModalList').innerHTML = this.buildHofHtml(this.roomData?.hallOfFame || []);
+                document.getElementById('hofModal').classList.remove('hidden');
+            }
+            closeHallOfFame() { document.getElementById('hofModal').classList.add('hidden'); }
+            buildHofHtml(hof) {
+                if (!hof.length) return `<p class="text-center text-sm text-burgundy/50 py-6">아직 선택된 프로포즈 문장이 없습니다.</p>`;
+                return [...hof].reverse().map(item => `
+                    <div class="p-4 rounded-2xl bg-white border border-gold-light/60 shadow-sm space-y-1 overflow-hidden">
+                        <div class="flex items-center justify-between text-[11px] font-bold text-gold-dark">
+                            <span>ROUND ${item.round}</span>
+                            <span>${this.escapeHtml(item.authorName)} → ${this.escapeHtml(item.targetName)}</span>
+                        </div>
+                        <p class="proposal-text-safe font-serif text-base font-bold text-burgundy">"${this.escapeHtml(item.text)}"</p>
+                    </div>
+                `).join('');
+            }
+
+            pickRandom(arr, count) {
+                const copy = [...arr]; const res = [];
+                while (res.length < count && copy.length > 0) res.push(copy.splice(Math.floor(Math.random() * copy.length), 1)[0]);
+                return res;
+            }
+            shuffle(arr) {
+                for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+                return arr;
+            }
+            escapeHtml(str) {
+                return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+            }
+            escapeJs(str) {
+                return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            }
+        }
+
+        window.app = new ProposalGameApp();
+    </script>
+</body>
+</html>
