@@ -243,7 +243,11 @@
                         <input id="sharedWordInput" type="text" maxlength="16" placeholder="함께 쓸 단어 추가..." class="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-cream border border-rose-light/50 focus:border-rose outline-none text-sm text-burgundy">
                         <button onclick="app.addSharedWord()" class="px-4 py-2 rounded-xl bg-rose text-white text-sm font-bold hover:bg-rose-dark transition whitespace-nowrap">추가</button>
                     </div>
-                    <div id="sharedWordsList" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto"></div>
+                    <div class="flex gap-2">
+                        <button id="saveSharedBtn" type="button" onclick="app.saveSharedWords()" class="flex-1 px-3 py-2 rounded-xl bg-gold-light/40 text-gold-dark text-xs font-bold hover:bg-gold-light/70 disabled:opacity-40 transition">💾 단어장 저장</button>
+                        <button id="loadSharedBtn" type="button" onclick="app.loadSharedWords()" class="flex-1 px-3 py-2 rounded-xl bg-blush text-rose-dark text-xs font-bold hover:bg-rose-light/40 disabled:opacity-40 transition">📂 불러오기</button>
+                    </div>
+                    <div id="sharedWordsList" class="flex flex-wrap content-start gap-1.5 min-h-[14rem] max-h-[60vh] overflow-y-auto"></div>
                 </div>
             </div>
 
@@ -343,9 +347,10 @@
                     </div>
                 </div>
 
-                <button onclick="app.startWritingPhase()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-rose to-burgundy text-white font-bold text-lg shadow-md hover:shadow-card-hover active:scale-[0.98] transition">
+                <button id="startGameBtn" onclick="app.startWritingPhase()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-rose to-burgundy text-white font-bold text-lg shadow-md hover:shadow-card-hover active:scale-[0.98] transition">
                     💌 라운드 단어 작성 시작하기
                 </button>
+                <p id="keepWordsNote" class="hidden text-center text-xs text-burgundy/60 break-keep">지난 판에 낸 단어를 그대로 써요. 새로 온 친구만 단어를 적어요.</p>
             </div>
 
             <!-- 게스트 안내 -->
@@ -492,10 +497,10 @@
                     <p id="singleRevealText" class="proposal-text-safe font-serif font-bold text-burgundy leading-relaxed py-2"></p>
                 </div>
                 <div class="flex flex-col items-center gap-2 pt-2">
-                    <button id="nextRevealBtn" onclick="app.revealNextStep()" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-gold to-gold-dark text-white font-bold text-base shadow-glow hover:scale-[1.02] active:scale-[0.98] transition">
+                    <button id="nextRevealBtn" onclick="app.revealNextStep()" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-gold to-gold-dark text-white font-bold text-base shadow-glow hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none transition">
                         ✨ 다음 프로포즈 보기
                     </button>
-                    <p class="text-[11px] text-burgundy/50">누구나 버튼을 눌러 다같이 다음 카드로 넘길 수 있습니다!</p>
+                    <p id="revealPressHint" class="text-xs text-burgundy/60 text-center break-keep"></p>
                 </div>
             </div>
 
@@ -667,7 +672,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getDatabase, ref, get, set, update, onValue, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+        import { getDatabase, ref, get, set, update, onValue, onDisconnect, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
         // 공개돼도 되는 식별자(비밀값 아님). 데이터는 DB 보안 규칙으로 막는다.
         const FIREBASE_CONFIG = {
@@ -692,6 +697,8 @@
         // 나가기 버튼 없이 창만 닫은 사람은 이만큼 기다렸다가 뺀다 (카톡 보고 오는 사람을 바로 빼지 않으려고)
         const AWAY_MS = 60 * 1000;
         const TICK_MS = 3000;
+        const MAX_SHARED_WORDS = 200;
+        const SAVED_WORDS_KEY = 'proposal_shared_words'; // 단어장 저장은 서버가 아니라 이 기기(브라우저)에
         const PLAYING = ['writing', 'compose', 'reveal', 'result'];
 
         // 숫자 설정: 슬라이드와 숫자 칸이 같이 쓴다
@@ -859,12 +866,15 @@
             }
 
             showView(viewId) {
+                const changed = document.getElementById(viewId).classList.contains('hidden');
                 ['loadingView', 'lobbyView', 'waitingView', 'writingView', 'composeView', 'revealView', 'resultView', 'gameOverView'].forEach(id => {
                     const el = document.getElementById(id);
                     if (el) el.classList.toggle('hidden', id !== viewId);
                 });
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (changed) this.scrollToTop();
             }
+
+            scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
 
             showToast(msg, type = "info") {
                 const container = document.getElementById('toastContainer');
@@ -1141,6 +1151,7 @@
                         if (this.roomData.phase === 'compose') {
                             const ta = document.getElementById('proposalTextarea');
                             if (ta) ta.value = '';
+                            this.scrollToTop();
                         }
                         if (this.roomData.phase === 'result' || this.roomData.phase === 'gameover') {
                             launchConfetti();
@@ -1149,6 +1160,7 @@
                     }
                     if (this.roomData.phase === 'reveal' && (prevRevealIdx !== this.roomData.revealIndex || prevRevealMode !== this.roomData.revealMode)) {
                         this.sfx.reveal();
+                        this.scrollToTop();
                     }
 
                     if (this.keepGoing()) return; // 방을 고쳤으면 고친 내용으로 이미 다시 그려졌다
@@ -1364,6 +1376,11 @@
                     const addBtn = sharedSection.querySelector('button[onclick="app.addSharedWord()"]');
                     if (addBtn) addBtn.disabled = !s.allowSharedDictionary;
                 }
+                const savedCount = this.getSavedWords().length;
+                document.getElementById('saveSharedBtn').disabled = shared.length === 0;
+                const loadBtn = document.getElementById('loadSharedBtn');
+                loadBtn.disabled = !s.allowSharedDictionary || savedCount === 0;
+                loadBtn.textContent = savedCount ? `📂 불러오기 (${savedCount}개)` : '📂 불러오기';
                 const sharedEl = document.getElementById('sharedWordsList');
                 if (!s.allowSharedDictionary) {
                     sharedEl.innerHTML = `<span class="text-xs text-burgundy/50 py-1">방장이 공용 사전 단어장을 비활성화했습니다.</span>`;
@@ -1385,6 +1402,9 @@
                 document.getElementById('guestWaitingNote').classList.toggle('hidden', host);
 
                 if (host) {
+                    const keep = Boolean(this.roomData.keepWords);
+                    document.getElementById('startGameBtn').textContent = keep ? '🔄 같은 단어로 게임 시작하기' : '💌 라운드 단어 작성 시작하기';
+                    document.getElementById('keepWordsNote').classList.toggle('hidden', !keep);
                     this.setMinRequiredMax(s.handSize);
                     Object.keys(NUM_SETTINGS).forEach(key => this.showNumSetting(key, s[key]));
 
@@ -1437,22 +1457,67 @@
                 if (!word) return;
                 this.sfx.click();
                 const current = this.roomData.sharedWords || [];
-                if (current.length >= 60) return this.showToast("공용 단어장은 최대 60개까지 가능합니다.", "error");
+                if (current.length >= MAX_SHARED_WORDS) return this.showToast(`공용 단어장은 최대 ${MAX_SHARED_WORDS}개까지 가능합니다.`, "error");
                 input.value = '';
-                await updateDoc(this.getRoomRef(this.roomCode), {
-                    sharedWords: [...current, word],
-                    updatedAt: Date.now()
-                });
+                await this.changeSharedWords(list => list.length < MAX_SHARED_WORDS ? [...list, word] : list);
+                const listEl = document.getElementById('sharedWordsList');
+                listEl.scrollTop = listEl.scrollHeight; // 방금 넣은 단어가 보이게
             }
 
             async removeSharedWord(idx) {
                 this.sfx.click();
-                const current = [...(this.roomData.sharedWords || [])];
-                current.splice(idx, 1);
-                await updateDoc(this.getRoomRef(this.roomCode), {
-                    sharedWords: current,
-                    updatedAt: Date.now()
+                const word = this.roomData.sharedWords?.[idx];
+                await this.changeSharedWords(list => {
+                    const at = list[idx] === word ? idx : list.indexOf(word);
+                    return at < 0 ? list : list.filter((_, i) => i !== at);
                 });
+            }
+
+            // 여럿이 동시에 넣고 빼도 서로의 단어를 지우지 않게 서버의 최신 목록에 대고 고친다
+            changeSharedWords(change) {
+                return runTransaction(ref(this.db, `proposal_rooms/${this.roomCode}/sharedWords`), (list) => change(list || []));
+            }
+
+            getSavedWords() {
+                try {
+                    const words = JSON.parse(localStorage.getItem(SAVED_WORDS_KEY));
+                    return Array.isArray(words) ? words.filter(w => typeof w === 'string' && w).slice(0, MAX_SHARED_WORDS) : [];
+                } catch (e) { return []; }
+            }
+
+            async saveSharedWords() {
+                const words = this.roomData?.sharedWords || [];
+                if (!words.length) return this.showToast("저장할 단어가 아직 없어요.", "error");
+                const saved = this.getSavedWords();
+                const lost = saved.filter(w => !words.includes(w)).length;
+                if (lost && !(await this.askConfirm("저장한 단어장을 바꿀까요?", `전에 저장한 ${saved.length}개 대신 지금 단어 ${words.length}개를 저장해요. 전에 저장한 단어 중 ${lost}개는 사라져요.`, "바꾸기"))) return;
+                try {
+                    localStorage.setItem(SAVED_WORDS_KEY, JSON.stringify(words));
+                } catch (e) {
+                    return this.showToast("이 브라우저에서는 저장할 수 없어요.", "error");
+                }
+                this.sfx.click();
+                this.showToast(`단어 ${words.length}개를 이 기기에 저장했어요!`, "success");
+                this.render();
+            }
+
+            // 지금 단어장에 없는 것만 보탠다
+            async loadSharedWords() {
+                if (!this.normalizeSettings(this.roomData?.settings).allowSharedDictionary) return;
+                const saved = this.getSavedWords();
+                if (!saved.length) return this.showToast("이 기기에 저장한 단어장이 없어요.", "error");
+                this.sfx.click();
+                let added = 0, skipped = 0;
+                await this.changeSharedWords(list => {
+                    const fresh = saved.filter(w => !list.includes(w));
+                    const fit = fresh.slice(0, Math.max(0, MAX_SHARED_WORDS - list.length));
+                    added = fit.length;
+                    skipped = fresh.length - fit.length;
+                    return [...list, ...fit];
+                });
+                if (skipped) this.showToast(`${added}개를 불러왔어요. 최대 ${MAX_SHARED_WORDS}개라서 ${skipped}개는 못 넣었어요.`, "error");
+                else if (added) this.showToast(`단어 ${added}개를 불러왔어요!`, "success");
+                else this.showToast("저장한 단어가 이미 다 들어 있어요.");
             }
 
             // 슬라이드와 숫자 칸을 같은 값으로. 지금 타자 치는 중인 칸은 건드리지 않는다
@@ -1539,16 +1604,19 @@
                 this.sfx.reveal();
 
                 const count = this.roomData.settings.wordsPerPlayer || 5;
-                const botWords = {};
-                players.filter(p => p.isBot).forEach(b => {
-                    botWords[b.id] = this.pickRandom(ALL_DEFAULT_WORDS, count);
+                // '같은 단어로 한 판 더'로 왔으면 지난 판 단어를 그대로 두고, 없는 사람만 새로 쓴다
+                const words = this.roomData.keepWords ? { ...this.roomData.submittedWords } : {};
+                players.filter(p => p.isBot && !words[p.id]).forEach(b => {
+                    words[b.id] = this.pickRandom(ALL_DEFAULT_WORDS, count);
                 });
+                const allReady = players.every(p => words[p.id]);
 
                 await updateDoc(this.getRoomRef(this.roomCode), {
-                    phase: 'writing',
-                    submittedWords: botWords,
+                    ...(allReady ? {} : { phase: 'writing' }),
+                    submittedWords: words,
                     updatedAt: Date.now()
                 });
+                if (allReady) await this.startRound(1);
             }
 
             // --- [1단계] 라운드 단어 작성 ---
@@ -1678,6 +1746,7 @@
                     proposalOrder: [],
                     revealIndex: 0,
                     revealMode: 'single',
+                    revealPressed: null,
                     roundResult: null,
                     updatedAt: Date.now()
                 });
@@ -1862,6 +1931,19 @@
                 const order = this.roomData.proposalOrder || [];
                 const mode = this.roomData.revealMode || 'single';
                 const idx = this.roomData.revealIndex || 0;
+                const isLast = idx >= order.length - 1;
+
+                // 연결된 사람이 모두 넘기기를 눌러야 다음 문장 (가상 친구와 끊긴 사람은 기다리지 않는다)
+                const readers = players.filter(p => !p.isBot && !this.isAway(p.id));
+                const pressed = this.roomData.revealPressed?.[idx] || {};
+                const notYet = readers.filter(p => !pressed[p.id]);
+                if (mode === 'single' && readers.length && !notYet.length && this.connected && this.firstPresentHuman() === this.user.uid) {
+                    updateDoc(this.getRoomRef(this.roomCode), {
+                        ...(isLast ? { revealMode: 'all' } : { revealIndex: idx + 1 }),
+                        updatedAt: Date.now()
+                    });
+                    return; // 넘긴 화면은 이미 다시 그려졌다
+                }
 
                 document.getElementById('revealTargetName').textContent = target ? target.name : '-';
                 document.getElementById('revealSingleStage').classList.toggle('hidden', mode !== 'single');
@@ -1880,8 +1962,13 @@
 
                     this.fitText(singleEl, 0.45);
 
-                    const isLast = idx >= order.length - 1;
-                    document.getElementById('nextRevealBtn').textContent = isLast ? "👀 전체 목록 보기" : "✨ 다음 프로포즈 보기";
+                    const iPressed = Boolean(pressed[this.user.uid]);
+                    const nextBtn = document.getElementById('nextRevealBtn');
+                    nextBtn.disabled = iPressed;
+                    nextBtn.textContent = iPressed ? "✓ 넘기기 눌렀어요" : isLast ? "👀 전체 목록 보기" : "✨ 다음 프로포즈 보기";
+                    document.getElementById('revealPressHint').textContent = iPressed
+                        ? `아직 읽는 중: ${notYet.map(p => p.name).join(', ')}`
+                        : `모두 눌러야 넘어가요 (${readers.length - notYet.length}/${readers.length}명 눌렀어요)`;
                 } else {
                     document.getElementById('revealPhaseBadge').textContent = "4단계 · 전체 보기 & 최종 선정";
                     document.getElementById('revealSubHint').textContent = s.anonymousReveal ? "모든 프로포즈가 익명으로 공개되었습니다!" : "모든 프로포즈가 공개되었습니다!";
@@ -1917,19 +2004,11 @@
             }
 
             async revealNextStep() {
-                const order = this.roomData.proposalOrder || [];
                 const idx = this.roomData.revealIndex || 0;
-                if (idx < order.length - 1) {
-                    await updateDoc(this.getRoomRef(this.roomCode), {
-                        revealIndex: idx + 1,
-                        updatedAt: Date.now()
-                    });
-                } else {
-                    await updateDoc(this.getRoomRef(this.roomCode), {
-                        revealMode: 'all',
-                        updatedAt: Date.now()
-                    });
-                }
+                await updateDoc(this.getRoomRef(this.roomCode), {
+                    [`revealPressed.${idx}.${this.user.uid}`]: true,
+                    updatedAt: Date.now()
+                });
             }
 
             async botPickWinner() {
@@ -2031,10 +2110,7 @@
 
             async restartSameWords() {
                 if (!this.isHost()) return;
-                const updates = { hallOfFame: [], lastWinnerId: null, updatedAt: Date.now() };
-                Object.keys(this.roomData.players || {}).forEach(uid => { updates[`players.${uid}.score`] = 0; });
-                await updateDoc(this.getRoomRef(this.roomCode), updates);
-                await this.startRound(1);
+                await this.resetToWaiting('same');
             }
 
             async restartNewWords() {
@@ -2042,12 +2118,13 @@
                 await this.resetToWaiting('again');
             }
 
-            // 모두 대기실로. reason: 'again' 새 판 | 'host' 방장이 끝냄 | 'alone' 혼자 남음
+            // 모두 대기실로. reason: 'same' 같은 단어로 새 판 | 'again' 단어도 새로 | 'host' 방장이 끝냄 | 'alone' 혼자 남음
             async resetToWaiting(reason) {
                 const updates = {
                     phase: 'waiting', endReason: reason, round: 0, hallOfFame: [], lastWinnerId: null,
-                    submittedWords: {}, proposals: {}, proposalOrder: [], updatedAt: Date.now()
+                    proposals: {}, proposalOrder: [], keepWords: reason === 'same', updatedAt: Date.now()
                 };
+                if (reason !== 'same') updates.submittedWords = {};
                 Object.keys(this.roomData.players || {}).forEach(uid => { updates[`players.${uid}.score`] = 0; });
                 await updateDoc(this.getRoomRef(this.roomCode), updates);
             }
